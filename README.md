@@ -2,45 +2,62 @@
 
 [![Visit Website](https://img.shields.io/badge/Visit%20Website-Sruthi-775a19?style=for-the-badge)](https://ashmit-07.github.io/Carnatic-Music-System/)
 
-Sruthi is a set of static website mockups for exploring Carnatic music, with a standalone browser-based Harmonium Companion. It does not include a React application or backend.
+Sruthi is a browser-based Carnatic music project. It includes a set of front-end page prototypes and a playable Harmonium Companion.
 
-## Pages
+## What’s included
 
-- `home_sruthi/code.html` — home page with an overview of the site and its instruments.
-- `learn_sruthi/code.html` — learning page mockup.
-- `compose_sruthi/code.html` — composition workspace mockup.
-- `instruments_sruthi/code.html` — instrument selection and interaction mockup.
-- `harmonium_companion/index.html` — the interactive Harmonium Companion.
+- **Home** (`home_sruthi/code.html`) — project landing page.
+- **Learn** (`learn_sruthi/code.html`) — learning dashboard prototype.
+- **Compose** (`compose_sruthi/code.html`) — composition workspace prototype.
+- **Instruments** (`instruments_sruthi/code.html`) — instrument selection page.
+- **Harmonium Companion** (`harmonium_companion/index.html`) — playable browser-based harmonium.
 
-The instruments planned for the project are:
+The Home, Learn, Compose, and Instruments pages are prototypes, not a fully connected learning or composition application. The Tanpura string controls provide visual feedback only, and the Mridangam is not playable. The Harmonium Companion is the playable instrument and is linked from the Instruments page.
 
-- **Tanpura** — a drone instrument; the mockup includes four interactive string controls.
-- **Harmonium** — a reed keyboard instrument.
-- **Mridangam** — a percussion instrument.
+### Harmonium Companion
 
-Tanpura and Mridangam currently have visual mockups only. The Harmonium Companion is a working browser-based instrument with keyboard and MIDI input, ragas, bellows, and audio effects. Open it from the Harmonium card on the Instruments page.
+The companion supports on-screen and computer-keyboard playing, compatible MIDI devices, selectable ragas with note highlighting, automatic or manual bellows, sustain, drone, octave coupler and sub-octave modes, and an adjustable chorus effect. MIDI availability depends on the browser and device.
+
+Controls:
+
+| Action | Input |
+| --- | --- |
+| Play notes | On-screen keyboard, computer keyboard, or MIDI |
+| Pump bellows in manual mode | Spacebar |
+| Sustain notes | Hold Shift |
+| Scroll the on-screen keyboard | Right-click and drag |
+| Highlight/filter notes in the selected raga | Click the raga name |
 
 ## Run locally
 
-No package installation or build step is required. Open any page's `code.html` file in a browser, or serve the repository root with Python:
+There is no package installation or build step. From the repository root, start a local server:
 
 ```powershell
 python -m http.server 8000
 ```
 
-Then visit:
+Then open `http://localhost:8000/`. The root `index.html` redirects to the Home page. Other pages are available at:
 
-- Home: http://localhost:8000/ (served by the root `index.html`)
-- Home mockup source: http://localhost:8000/home_sruthi/code.html
-- Learn: http://localhost:8000/learn_sruthi/code.html
-- Compose: http://localhost:8000/compose_sruthi/code.html
-- Instruments: http://localhost:8000/instruments_sruthi/code.html
-- Harmonium Companion: http://localhost:8000/harmonium_companion/index.html
+- Home: `http://localhost:8000/home_sruthi/code.html`
+- Learn: `http://localhost:8000/learn_sruthi/code.html`
+- Compose: `http://localhost:8000/compose_sruthi/code.html`
+- Instruments: `http://localhost:8000/instruments_sruthi/code.html`
+- Harmonium Companion: `http://localhost:8000/harmonium_companion/index.html`
 
-The mockups load Tailwind CSS and fonts from external CDNs, so those resources require an internet connection. The Harmonium Companion also loads its synthesis engine from unpkg and fetches its bundled soundfont, so use a local web server and an internet connection for playback.
+Use a local server for the Harmonium Companion rather than opening its HTML file directly. Its synthesis engine is loaded from unpkg, and the companion's fonts and the prototype pages' Tailwind CSS and fonts use external services, so an internet connection is needed. The soundfont is bundled at `harmonium_companion/harmonium.sf2`.
 
-## Project status
+## Repository layout
 
-These pages are design prototypes rather than a fully connected application. Lessons, composition, and Tanpura/Mridangam interactions may be incomplete or visual-only. `sruthi_shadow/DESIGN.md` describes the visual direction.
+```text
+.
+├── compose_sruthi/          # Composition page prototype
+├── harmonium_companion/     # Playable harmonium app, assets, and its own README/license
+├── home_sruthi/             # Home page
+├── instruments_sruthi/      # Instrument selection and Tanpura visual demo
+├── learn_sruthi/            # Learning page prototype
+├── sruthi_shadow/           # Visual design reference
+├── index.html               # Redirects to the Home page
+└── README.md
+```
 
-The Harmonium Companion is included under its MIT license; see `harmonium_companion/LICENSE` and `harmonium_companion/README.md` for attribution and usage notes.
+`sruthi_shadow/DESIGN.md` documents the visual direction. The Harmonium Companion is distributed under the MIT License; see `harmonium_companion/LICENSE` and `harmonium_companion/README.md`. That license applies to the companion and does not by itself define the license for the entire repository.

@@ -1,0 +1,25 @@
+Sruthi - Tasks Left
+===================
+
+Learning
+--------
+- Turn the Learn page prototype into working lessons and practice activities.
+- Add real progress tracking instead of placeholder progress indicators.
+
+Composition
+-----------
+- Make the Raga, Tala, and BPM controls functional.
+- Let users create and edit swara sequences on the composition timeline.
+- Connect playback to the Harmonium Companion sound engine and bundled soundfont.
+- Schedule notes using the selected tempo and tala.
+- Add save/load for compositions; consider audio or MIDI export.
+
+Instruments
+-----------
+- Add playable Tanpura audio and working drone/string controls.
+- Implement a playable Mridangam with rhythm patterns or individual strokes.
+
+Polish
+------
+- Connect the page workflows and remove placeholder or non-functional controls.
+- Test responsive layouts, keyboard accessibility, and audio behavior across browsers.
