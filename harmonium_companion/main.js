@@ -1,694 +1,514 @@
-import { WorkletSynthesizer } from "https://unpkg.com/spessasynth_lib@4.3.0/dist/index.js";
+import {
+    getAnalyser,
+    initHarmoniumAudio,
+    isReady,
+    noteOff,
+    noteOn,
+    setController,
+    setVolume
+} from "../shared/harmonium-audio.js";
+import { CARNATIC_RAGAS } from "../shared/carnatic-data.js";
 
-let octaveShift = 0,
-    transposeShift = 0,
-    reservoir = 100,
-    isStarted = false,
-    isManual = false,
-    isDroneMode = false,
-    isCoupler = false,
-    isSubOct = false,
-    isSustain = false,
-    LabelsHidden = false,
-    baseVol = 0.8,
-    pumpCharge = 0;
-    
-let synth, audioCtx, volumeNode, analyser;
-
-const activeNotes = new Map(),
-      heldKeys = new Set(),
-      sustainQueue = new Set();
-
-const scale = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
-
-const indianScale = ["Sa","re","Re","ga","Ga","Ma","ma","Pa","dha","Dha","ni","Ni"];
-
-const keyMap = {
-    'a':12, 'w':13, 's':14, 'e':15, 'd':16, 'f':17, 't':18, 
-    'g':19, 'y':20, 'h':21, 'u':22, 'j':23, 'k':24, 'o':25, 
-    'l':26, 'p':27, ';':28, "'":29
-};
-
-const ragas = {
-    "none": [],
-    "bilawal": [0,2,4,5,7,9,11],
-    "kalyan": [0,2,4,6,7,9,11],
-    "khamaj": [0,2,4,5,7,9,10],
-    "bhairav": [0,1,4,5,7,8,11],
-    "bhairavi": [0,1,3,5,7,8,10],
-    "kafi": [0,2,3,5,7,9,10],
-    "asavari": [0,2,3,5,7,8,10],
-    "purvi": [0,1,4,6,7,8,11],
-    "marwa": [0,1,4,6,7,9,11],
-    "todi": [0,1,3,6,7,8,11],
-    "desh": [0,2,4,5,7,9,10,11],
-    "shree": [0,1,4,6,7,8,11],
-    "bhopali": [0,2,4,7,9],
-    "malkauns": [0,3,5,8,10]
-};
-let currentRagaIdx = 0;
-
+let octaveShift = 0;
+let transposeShift = 0;
+let reservoir = 100;
+let isStarted = false;
+let isManual = false;
+let isDroneMode = false;
+let isCoupler = false;
+let isSubOct = false;
+let isSustain = false;
 let isStrictRaga = false;
+let labelsHidden = false;
+let baseVol = 0.8;
+let pumpCharge = 0;
+let currentRagaIdx = 0;
+let analyser;
+let smoothedDataArray = null;
 
+const activeNotes = new Map();
+const heldKeys = new Set();
+const sustainQueue = new Set();
+const scale = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+const indianScale = ["Sa", "re", "Re", "ga", "Ga", "Ma", "ma", "Pa", "dha", "Dha", "ni", "Ni"];
+const keyMap = {
+    a: 12, w: 13, s: 14, e: 15, d: 16, f: 17, t: 18,
+    g: 19, y: 20, h: 21, u: 22, j: 23, k: 24, o: 25,
+    l: 26, p: 27, ";": 28, "'": 29
+};
+const ragas = {
+    none: [],
+    ...Object.fromEntries(CARNATIC_RAGAS.map(entry => [
+        entry.id,
+        [...new Set([...entry.arohana, ...entry.avarohana].map(note => note.semitone))]
+    ]))
+};
+const ragaById = new Map(CARNATIC_RAGAS.map(entry => [entry.id, entry]));
 const ragaKeys = Object.keys(ragas);
-
-const canvas = document.getElementById('visualizer-canvas'), ctx = canvas.getContext('2d');
+const canvas = document.getElementById("visualizer-canvas");
+const ctx = canvas.getContext("2d");
 
 function initKeyboard() {
-    const kb = document.getElementById('keyboard');
-    const kbWrapper = document.querySelector('.keyboard-wrapper');
-    if (!kb || !kbWrapper) return;
+    const keyboard = document.getElementById("keyboard");
+    const keyboardWrapper = document.querySelector(".keyboard-wrapper");
+    if (!keyboard || !keyboardWrapper) return;
 
-    kb.innerHTML = '';
-
+    keyboard.innerHTML = "";
     let isDragging = false;
-    let startX, scrollLeft, mouseStartX, mouseStartY;
+    let startX = 0;
+    let scrollLeft = 0;
 
-    for (let i = 0; i < 48; i++) {
-        const k = document.createElement('div');
-        const noteName = scale[i % 12];
-        const displayOctave = Math.floor(i / 12) + 2; 
-        
-        k.className = `key ${noteName.includes('#') ? 'black' : 'white'}`;
-        k.dataset.idx = i;
-        k.innerHTML = `<span class="note-txt">${noteName}${displayOctave}</span>`;
-        kb.appendChild(k);
+    for (let index = 0; index < 48; index++) {
+        const key = document.createElement("div");
+        const noteName = scale[index % 12];
+        const displayOctave = Math.floor(index / 12) + 2;
+        key.className = `key ${noteName.includes("#") ? "black" : "white"}`;
+        key.dataset.idx = index;
+        key.innerHTML = `<span class="note-txt">${noteName}${displayOctave}</span>`;
+        keyboard.appendChild(key);
 
-        k.onmousedown = e => {
-            if (e.button === 0) {
-                const rect = k.getBoundingClientRect();
-                const velocity = ((e.clientY - rect.top) / rect.height) * 0.7 + 0.3;
-                handleKeyPress(i, velocity);
-            } else if (e.button === 2) {
+        key.onmousedown = event => {
+            if (event.button === 0) {
+                const rect = key.getBoundingClientRect();
+                const velocity = ((event.clientY - rect.top) / rect.height) * 0.7 + 0.3;
+                handleKeyPress(index, velocity);
+            } else if (event.button === 2) {
                 isDragging = true;
-                kbWrapper.classList.add('grabbing');
-                startX = e.pageX - kbWrapper.offsetLeft;
-                scrollLeft = kbWrapper.scrollLeft;
-                mouseStartX = e.clientX;
-                mouseStartY = e.clientY;
+                keyboardWrapper.classList.add("grabbing");
+                startX = event.pageX - keyboardWrapper.offsetLeft;
+                scrollLeft = keyboardWrapper.scrollLeft;
             }
         };
-
-        k.onmouseup = e => {
-            if (e.button === 0) {
-                handleKeyRelease(i);
-            }
+        key.onmouseup = event => {
+            if (event.button === 0) handleKeyRelease(index);
         };
-
-        k.onmouseleave = () => {
-            handleKeyRelease(i);
-        };
+        key.onmouseleave = () => handleKeyRelease(index);
     }
 
-    window.addEventListener('mousemove', (e) => {
+    window.addEventListener("mousemove", event => {
         if (!isDragging) return;
-
-        const x = e.pageX - kbWrapper.offsetLeft;
-        const walk = (x - startX) * 1.2; 
-        kbWrapper.scrollLeft = scrollLeft - walk;
+        const x = event.pageX - keyboardWrapper.offsetLeft;
+        keyboardWrapper.scrollLeft = scrollLeft - (x - startX) * 1.2;
     });
-
-    window.addEventListener('mouseup', (e) => {
-        if (e.button === 2) {
+    window.addEventListener("mouseup", event => {
+        if (event.button === 2) {
             isDragging = false;
-            kbWrapper.classList.remove('grabbing');
+            keyboardWrapper.classList.remove("grabbing");
         }
     });
-
-    kbWrapper.addEventListener('scroll', () => {
-        const viewCenter = kbWrapper.scrollLeft + (kbWrapper.clientWidth / 2);
-        const totalKeys = 48;
-        const approxKeyWidth = kbWrapper.scrollWidth / totalKeys;
-        const keyIndexAtCenter = Math.floor(viewCenter / approxKeyWidth);
-        const physicalOctaveAtCenter = Math.floor(keyIndexAtCenter / 12) + 2;
-
-        let targetOctave = 0; 
-        let targetId = "oct-mid";
-
-        if (physicalOctaveAtCenter <= 2) {
-            targetOctave = -1;
-            targetId = "oct-low";
-        } else if (physicalOctaveAtCenter >= 4) {
-            targetOctave = 1;
-            targetId = "oct-high";
-        }
+    keyboardWrapper.addEventListener("scroll", () => {
+        const viewCenter = keyboardWrapper.scrollLeft + keyboardWrapper.clientWidth / 2;
+        const keyIndex = Math.floor(viewCenter / (keyboardWrapper.scrollWidth / 48));
+        const physicalOctave = Math.floor(keyIndex / 12) + 2;
+        const targetOctave = physicalOctave <= 2 ? -1 : physicalOctave >= 4 ? 1 : 0;
+        const targetId = targetOctave === -1 ? "oct-low" : targetOctave === 1 ? "oct-high" : "oct-mid";
 
         if (octaveShift !== targetOctave) {
             octaveShift = targetOctave;
             toggleNotation();
         }
-
-        document.querySelectorAll('.oct-led').forEach(l => l.classList.remove('active'));
-        const led = document.getElementById(targetId);
-        if (led) led.classList.add('active');
+        document.querySelectorAll(".oct-led").forEach(led => led.classList.remove("active"));
+        document.getElementById(targetId)?.classList.add("active");
     });
 
     setTimeout(() => {
-        const targetKey = kb.querySelector('[data-idx="5"]');
-        if (targetKey && kbWrapper) {
-            kbWrapper.scrollLeft = targetKey.offsetLeft + 1;
-            octaveShift = 0;
-            toggleNotation();
-            document.querySelectorAll('.oct-led').forEach(l => l.classList.remove('active'));
-            document.getElementById("oct-mid")?.classList.add('active');
-        }
+        const targetKey = keyboard.querySelector('[data-idx="5"]');
+        if (!targetKey) return;
+        keyboardWrapper.scrollLeft = targetKey.offsetLeft + 1;
+        octaveShift = 0;
+        toggleNotation();
+        document.querySelectorAll(".oct-led").forEach(led => led.classList.remove("active"));
+        document.getElementById("oct-mid")?.classList.add("active");
     }, 300);
 }
 
 function setupUIButtons() {
-    const manualToggle = document.getElementById("manual-toggle");
-    manualToggle?.addEventListener("change", e => {
-        isManual = e.target.checked;
+    document.getElementById("manual-toggle")?.addEventListener("change", event => {
+        isManual = event.target.checked;
         reservoir = isManual ? 0 : 100;
-        document.getElementById('meter-ui').style.display = isManual ? 'block' : 'none';
-        
-        if (synth) {
-            if (!isManual) {
-                synth.controllerChange(0, 11, 127);
-            } else {
-                synth.controllerChange(0, 11, 0);
-            }
-        }
+        document.getElementById("meter-ui").style.display = isManual ? "block" : "none";
+        if (isReady()) setController(11, isManual ? 0 : 127);
     });
 
     const notationCheckbox = document.getElementById("notation-checkbox");
-    const notationContainer = notationCheckbox?.closest('.switch-group') || notationCheckbox;
-    
-    notationContainer?.addEventListener("contextmenu", e => {
-        e.preventDefault(); 
-        LabelsHidden = !LabelsHidden;
-        notationContainer.style.opacity = LabelsHidden ? "0.4" : "1";
+    const notationContainer = notationCheckbox?.closest(".switch-group") || notationCheckbox;
+    notationContainer?.addEventListener("contextmenu", event => {
+        event.preventDefault();
+        labelsHidden = !labelsHidden;
+        notationContainer.style.opacity = labelsHidden ? "0.4" : "1";
         toggleNotation();
     });
-
     notationCheckbox?.addEventListener("change", toggleNotation);
 
-    document.getElementById("sub-oct-toggle")?.addEventListener("change", e => {
-        isSubOct = e.target.checked;
+    document.getElementById("sub-oct-toggle")?.addEventListener("change", event => {
+        isSubOct = event.target.checked;
+        refreshAudio();
+    });
+    document.getElementById("coupler-toggle")?.addEventListener("change", event => {
+        isCoupler = event.target.checked;
         refreshAudio();
     });
 
-    document.getElementById("coupler-toggle")?.addEventListener("change", e => {
-        isCoupler = e.target.checked;
-        refreshAudio();
-    });
-
-    const holdBtn = document.getElementById("hold-btn");
-    holdBtn?.addEventListener("click", () => {
+    const holdButton = document.getElementById("hold-btn");
+    holdButton?.addEventListener("click", () => {
         isDroneMode = !isDroneMode;
-        holdBtn.classList.toggle("active");
+        holdButton.classList.toggle("active", isDroneMode);
         if (!isDroneMode) {
-            activeNotes.forEach((_, i) => { if (!heldKeys.has(i)) stopAudio(i); });
+            activeNotes.forEach((_, index) => {
+                if (!heldKeys.has(index)) stopAudio(index);
+            });
         } else {
-            heldKeys.forEach(i => { if (!activeNotes.has(i)) startAudio(i); });
+            heldKeys.forEach(index => {
+                if (!activeNotes.has(index)) startAudio(index);
+            });
         }
     });
 
-    document.getElementById('vol')?.addEventListener("input", e => {
-        baseVol = parseFloat(e.target.value);
-        if (synth) {
-            const midiVol = Math.floor(baseVol * 127);
-            synth.controllerChange(0, 7, midiVol);
-        }
+    document.getElementById("vol")?.addEventListener("input", event => {
+        baseVol = parseFloat(event.target.value);
+        setVolume(baseVol);
     });
-    
-    document.getElementById('sus')?.addEventListener("input", e => {
-        const val = parseFloat(e.target.value);
-        const minSliderVal = parseFloat(e.target.min) || 0.05;
-        const maxSliderVal = parseFloat(e.target.max) || 2;
-        
-        const norm = (val - minSliderVal) / (maxSliderVal - minSliderVal);
-        const midiVal = Math.floor(norm * 127);
-        
-        if (synth) synth.controllerChange(0, 72, midiVal);
+    document.getElementById("sus")?.addEventListener("input", event => {
+        const min = parseFloat(event.target.min) || 0.05;
+        const max = parseFloat(event.target.max) || 2;
+        const normalized = (parseFloat(event.target.value) - min) / (max - min);
+        setController(72, Math.floor(normalized * 127));
     });
-
-    document.getElementById('rev')?.addEventListener("input", e => {
-        const val = parseFloat(e.target.value);
-        const midiVal = Math.floor(val * 127);
-        if (synth) synth.controllerChange(0, 91, midiVal);
+    document.getElementById("rev")?.addEventListener("input", event => {
+        setController(91, parseFloat(event.target.value) * 127);
     });
-
-    document.getElementById('chorus-slider')?.addEventListener("input", e => {
-        const val = parseFloat(e.target.value);
-        const maxSliderVal = parseFloat(e.target.max) || 0.2;
-        const midiVal = Math.floor((val / maxSliderVal) * 127);
-        if (synth) synth.controllerChange(0, 93, midiVal);
+    document.getElementById("chorus-slider")?.addEventListener("input", event => {
+        const max = parseFloat(event.target.max) || 0.2;
+        setController(93, (parseFloat(event.target.value) / max) * 127);
     });
 
     document.querySelector(".trans-left")?.addEventListener("click", () => setTranspose(-1));
     document.querySelector(".trans-right")?.addEventListener("click", () => setTranspose(1));
-
-    document.querySelectorAll(".oct-unit").forEach(el => {
-        el.style.cursor = "pointer";
-        el.addEventListener("click", () => setOctave(parseInt(el.dataset.octave)));
+    document.querySelectorAll(".oct-unit").forEach(button => {
+        button.style.cursor = "pointer";
+        button.addEventListener("click", () => setOctave(parseInt(button.dataset.octave, 10)));
     });
-
     document.querySelector(".stepper-left")?.addEventListener("click", () => cycleRaga(-1));
     document.querySelector(".stepper-right")?.addEventListener("click", () => cycleRaga(1));
 }
 
 async function setupMIDI() {
-    if (!navigator.requestMIDIAccess) return console.warn("WebMIDI not supported");
+    if (!navigator.requestMIDIAccess) {
+        console.warn("WebMIDI not supported");
+        return;
+    }
 
     try {
         const midiAccess = await navigator.requestMIDIAccess();
-        midiAccess.onstatechange = e => console.log(e.port.name, e.port.state);
-
-        const select = document.getElementById('midi-select');
-        const midiGroup = document.getElementById('midi-control-group');
+        midiAccess.onstatechange = event => console.log(event.port.name, event.port.state);
+        const select = document.getElementById("midi-select");
+        const midiGroup = document.getElementById("midi-control-group");
         select.innerHTML = '<option value="">MIDI (OFF)</option>';
-
         const inputs = Array.from(midiAccess.inputs.values());
         inputs.forEach(input => {
-            const opt = document.createElement('option');
-            opt.value = input.id;
-            opt.textContent = input.name;
-            select.appendChild(opt);
+            const option = document.createElement("option");
+            option.value = input.id;
+            option.textContent = input.name;
+            select.appendChild(option);
         });
-
         select.onchange = () => {
             const portId = select.value;
             inputs.forEach(input => input.onmidimessage = null);
             if (!portId) {
-                midiGroup.classList.remove('active');
+                midiGroup.classList.remove("active");
                 return;
             }
-            midiGroup.classList.add('active');
-            const input = inputs.find(i => i.id === portId);
+            midiGroup.classList.add("active");
+            const input = inputs.find(candidate => candidate.id === portId);
             if (input) input.onmidimessage = handleMidiMessage;
         };
-    } catch (e) {
-        console.error("MIDI failed:", e);
+    } catch (error) {
+        if (error.name === "NotAllowedError") {
+            console.warn("MIDI access was not granted.");
+        } else {
+            console.error("MIDI failed:", error);
+        }
     }
 }
 
 function handleMidiMessage(event) {
     const [status, note, velocity] = event.data;
     const isNoteOn = (status & 0xf0) === 0x90;
-    const isNoteOff = ((status & 0xf0) === 0x80) || (isNoteOn && velocity === 0);
-    const vel = velocity / 127;
-    const harmoniumIdx = note - 36; 
-
-    if (isNoteOn && vel > 0) {
-        handleKeyPress(harmoniumIdx, vel);
-    } else if (isNoteOff) {
-        handleKeyRelease(harmoniumIdx);
-    }
+    const isNoteOff = (status & 0xf0) === 0x80 || (isNoteOn && velocity === 0);
+    const index = note - 36;
+    if (isNoteOn && velocity > 0) handleKeyPress(index, velocity / 127);
+    else if (isNoteOff) handleKeyRelease(index);
 }
 
-function handleKeyPress(i, vel = 0.8) {
+function handleKeyPress(index, velocity = 0.8) {
     if (!isStarted) return;
-
     if (isStrictRaga) {
-        const selectedRaga = ragaKeys[currentRagaIdx];
-        const allowedNotes = ragas[selectedRaga];
-        
-        if (selectedRaga !== "none" && allowedNotes) {
-            const adjustedIdx = i - transposeShift;
-            const logicalNote = ((adjustedIdx % 12) + 12) % 12;
-            
-            if (!allowedNotes.includes(logicalNote)) return; 
+        const selected = ragaKeys[currentRagaIdx];
+        const allowed = ragas[selected];
+        if (selected !== "none" && allowed) {
+            const note = ((index - transposeShift) % 12 + 12) % 12;
+            if (!allowed.includes(note)) return;
         }
     }
 
-    if (isDroneMode && activeNotes.has(i)) {
-        stopAudio(i);
-        const el = document.querySelector(`[data-idx="${i}"]`);
-        if (el) el.classList.remove('active');
-        heldKeys.add(i); 
-        heldKeys.delete(i); 
+    if (isDroneMode && activeNotes.has(index)) {
+        stopAudio(index);
+        heldKeys.add(index);
+        heldKeys.delete(index);
         return;
     }
-
-    heldKeys.add(i);
-    if (activeNotes.has(i)) stopAudio(i); 
-    startAudio(i, vel);
+    heldKeys.add(index);
+    if (activeNotes.has(index)) stopAudio(index);
+    startAudio(index, velocity);
 }
 
-function handleKeyRelease(i) {
-    heldKeys.delete(i);
+function handleKeyRelease(index) {
+    heldKeys.delete(index);
     if (isDroneMode) return;
-
     if (isSustain) {
-        sustainQueue.add(i);
+        sustainQueue.add(index);
         return;
     }
-    
-    stopAudio(i);
+    stopAudio(index);
 }
 
-function startAudio(i, vel = 0.8) {
-    if (activeNotes.has(i) || !synth) return;
-
-    const baseMidi = 36 + i; 
-    const targetMidi = baseMidi + transposeShift;
-    const midiVelocity = Math.floor(vel * 127);
-
-    synth.noteOn(0, targetMidi, midiVelocity);
-
-    if (isCoupler) {
-        synth.noteOn(0, targetMidi + 12, midiVelocity);
-    }
-
-    if (isSubOct) {
-        synth.noteOn(0, targetMidi - 12, midiVelocity);
-    }
-
-    activeNotes.set(i, { 
-        playedMidi: targetMidi, 
-        vel: vel,
-        couplerActive: isCoupler, 
-        subOctActive: isSubOct 
-    });
-
-    const el = document.querySelector(`[data-idx="${i}"]`);
-    if (el) el.classList.add('active');
+function startAudio(index, velocity = 0.8) {
+    if (activeNotes.has(index) || !isReady()) return;
+    const midi = 36 + index + transposeShift;
+    const midiVelocity = Math.floor(velocity * 127);
+    noteOn(midi, midiVelocity);
+    if (isCoupler) noteOn(midi + 12, midiVelocity);
+    if (isSubOct) noteOn(midi - 12, midiVelocity);
+    activeNotes.set(index, { playedMidi: midi, velocity, couplerActive: isCoupler, subOctActive: isSubOct });
+    document.querySelector(`[data-idx="${index}"]`)?.classList.add("active");
 }
 
-function stopAudio(i) {
-    const d = activeNotes.get(i);
-    if (!d || !synth) return;
-
-    synth.noteOff(0, d.playedMidi);
-
-    if (d.couplerActive) {
-        synth.noteOff(0, d.playedMidi + 12);
-    }
-    if (d.subOctActive) {
-        synth.noteOff(0, d.playedMidi - 12);
-    }
-
-    activeNotes.delete(i);
-    const el = document.querySelector(`[data-idx="${i}"]`);
-    if (el) el.classList.remove('active');
+function stopAudio(index) {
+    const note = activeNotes.get(index);
+    if (!note || !isReady()) return;
+    noteOff(note.playedMidi);
+    if (note.couplerActive) noteOff(note.playedMidi + 12);
+    if (note.subOctActive) noteOff(note.playedMidi - 12);
+    activeNotes.delete(index);
+    document.querySelector(`[data-idx="${index}"]`)?.classList.remove("active");
 }
 
 function refreshAudio(forceRestart = false) {
-    if (!synth) return;
-
+    if (!isReady()) return;
     if (forceRestart) {
         const notesToRestart = Array.from(activeNotes.entries());
-        notesToRestart.forEach(([i]) => stopAudio(i));
-        notesToRestart.forEach(([i, d]) => startAudio(i, d.vel));
-    } else {
-        activeNotes.forEach((d, i) => {
-            const midiVelocity = Math.floor(d.vel * 127);
-
-            if (isCoupler && !d.couplerActive) {
-                synth.noteOn(0, d.playedMidi + 12, midiVelocity);
-                d.couplerActive = true;
-            } else if (!isCoupler && d.couplerActive) {
-                synth.noteOff(0, d.playedMidi + 12);
-                d.couplerActive = false;
-            }
-
-            if (isSubOct && !d.subOctActive) {
-                synth.noteOn(0, d.playedMidi - 12, midiVelocity);
-                d.subOctActive = true;
-            } else if (!isSubOct && d.subOctActive) {
-                synth.noteOff(0, d.playedMidi - 12);
-                d.subOctActive = false;
-            }
-        });
+        notesToRestart.forEach(([index]) => stopAudio(index));
+        notesToRestart.forEach(([index, note]) => startAudio(index, note.velocity));
+        return;
     }
+
+    activeNotes.forEach(note => {
+        const midiVelocity = Math.floor(note.velocity * 127);
+        if (isCoupler && !note.couplerActive) {
+            noteOn(note.playedMidi + 12, midiVelocity);
+            note.couplerActive = true;
+        } else if (!isCoupler && note.couplerActive) {
+            noteOff(note.playedMidi + 12);
+            note.couplerActive = false;
+        }
+        if (isSubOct && !note.subOctActive) {
+            noteOn(note.playedMidi - 12, midiVelocity);
+            note.subOctActive = true;
+        } else if (!isSubOct && note.subOctActive) {
+            noteOff(note.playedMidi - 12);
+            note.subOctActive = false;
+        }
+    });
 }
 
-function setTranspose(dir) {
-    transposeShift = Math.max(-12, Math.min(12, transposeShift + dir));
-    document.getElementById('trans-display').innerText = 
-        transposeShift === 0 ? "T" : (transposeShift > 0 ? "+" : "") + transposeShift;
-    
+function setTranspose(direction) {
+    transposeShift = Math.max(-12, Math.min(12, transposeShift + direction));
+    document.getElementById("trans-display").innerText = transposeShift === 0
+        ? "T"
+        : `${transposeShift > 0 ? "+" : ""}${transposeShift}`;
     toggleNotation();
     applyRagaFilter();
-    refreshAudio(true); 
+    refreshAudio(true);
 }
 
-function setOctave(v) {
-    const kbWrapper = document.querySelector('.keyboard-wrapper');
-    const kb = document.getElementById('keyboard');
-    if (!kb || !kbWrapper) return;
-
-    octaveShift = v;
-
-    let targetIdx = 17; 
-    if (v === -1) targetIdx = 5;
-    if (v === 1) targetIdx = 29;
-
-    const targetKey = kb.querySelector(`[data-idx="${targetIdx}"]`);
+function setOctave(value) {
+    const keyboardWrapper = document.querySelector(".keyboard-wrapper");
+    const keyboard = document.getElementById("keyboard");
+    if (!keyboard || !keyboardWrapper) return;
+    octaveShift = value;
+    const targetIndex = value === -1 ? 5 : value === 1 ? 29 : 17;
+    const targetKey = keyboard.querySelector(`[data-idx="${targetIndex}"]`);
     if (targetKey) {
-        kbWrapper.scrollLeft = targetKey.offsetLeft - (kbWrapper.clientWidth / 2) + (targetKey.clientWidth / 2);
+        keyboardWrapper.scrollLeft = targetKey.offsetLeft - keyboardWrapper.clientWidth / 2 + targetKey.clientWidth / 2;
     }
-
-    document.querySelectorAll('.oct-led').forEach(l => l.classList.remove('active'));
-    let targetId = "oct-mid";
-    if (v === -1) targetId = "oct-low";
-    if (v === 1) targetId = "oct-high";
-
-    const led = document.getElementById(targetId);
-    if (led) led.classList.add('active');
-    
+    document.querySelectorAll(".oct-led").forEach(led => led.classList.remove("active"));
+    document.getElementById(value === -1 ? "oct-low" : value === 1 ? "oct-high" : "oct-mid")?.classList.add("active");
     toggleNotation();
 }
 
 function toggleNotation() {
-    const checkbox = document.getElementById('notation-checkbox');
-    const isIndian = checkbox ? checkbox.checked : false;
-
-    document.querySelectorAll('.key').forEach(k => {
-        const noteTxt = k.querySelector('.note-txt');
-        if (!noteTxt) return; 
-
-        if (LabelsHidden) {
-            noteTxt.innerHTML = '';
+    const isIndian = document.getElementById("notation-checkbox")?.checked || false;
+    document.querySelectorAll(".key").forEach(key => {
+        const noteText = key.querySelector(".note-txt");
+        if (!noteText) return;
+        if (labelsHidden) {
+            noteText.innerHTML = "";
             return;
         }
 
-        const i = parseInt(k.dataset.idx);
-        let labelIdx = (i - transposeShift) % 12;
-        while (labelIdx < 0) labelIdx += 12;
-
-        if (isIndian) {
-            let sargam = indianScale[labelIdx];
-            let keyOctave = Math.floor((i + transposeShift) / 12) + 2;
-            let displayOctaveOffset = keyOctave - 3;
-            let finalHTML = sargam;
-
-            if (sargam === sargam.toLowerCase() && !["Sa", "Pa", "ma"].includes(sargam)) {
-                finalHTML = `<u>${sargam}</u>`;
-            } else if (sargam === 'ma') {
-                finalHTML = `<span class="teevra">${sargam}</span>`;
-            }
-
-            if (displayOctaveOffset <= -2) {
-                noteTxt.innerHTML = `<span class="double-dot-below">${finalHTML}</span>`;
-            } else if (displayOctaveOffset === -1) {
-                noteTxt.innerHTML = `<span class="dot-below">${finalHTML}</span>`;
-            } else if (displayOctaveOffset === 1) {
-                noteTxt.innerHTML = `<span class="dot-above">${finalHTML}</span>`;
-            } else if (displayOctaveOffset >= 2) {
-                noteTxt.innerHTML = `<span class="double-dot-above">${finalHTML}</span>`;
-            } else {
-                noteTxt.innerHTML = finalHTML;
-            }
-        } else {
-            const noteName = scale[labelIdx];
-            let physicalOctave = Math.floor(i / 12) + 2;
-
-            if (noteName === "C") {
-                noteTxt.innerHTML = `${noteName}<span class="octave-num">${physicalOctave}</span>`;
-            } else {
-                noteTxt.innerText = noteName;
-            }
+        const index = parseInt(key.dataset.idx, 10);
+        const labelIndex = (index - transposeShift + 12) % 12;
+        if (!isIndian) {
+            const noteName = scale[labelIndex];
+            const physicalOctave = Math.floor(index / 12) + 2;
+            noteText.innerHTML = noteName === "C" ? `${noteName}<span class="octave-num">${physicalOctave}</span>` : noteName;
+            return;
         }
+
+        const swara = indianScale[labelIndex];
+        const keyOctave = Math.floor((index + transposeShift) / 12) + 2;
+        const octaveOffset = keyOctave - 3;
+        let label = swara;
+        if (swara === swara.toLowerCase() && !["Sa", "Pa", "ma"].includes(swara)) label = `<u>${swara}</u>`;
+        else if (swara === "ma") label = `<span class="teevra">${swara}</span>`;
+        if (octaveOffset <= -2) label = `<span class="double-dot-below">${label}</span>`;
+        else if (octaveOffset === -1) label = `<span class="dot-below">${label}</span>`;
+        else if (octaveOffset === 1) label = `<span class="dot-above">${label}</span>`;
+        else if (octaveOffset >= 2) label = `<span class="double-dot-above">${label}</span>`;
+        noteText.innerHTML = label;
     });
 }
 
-function cycleRaga(dir){
-    currentRagaIdx += dir; 
-    if(currentRagaIdx < 0) currentRagaIdx = ragaKeys.length - 1; 
-    if(currentRagaIdx >= ragaKeys.length) currentRagaIdx = 0;
-    
-    const label = document.getElementById('current-raga-name');
-    label.innerText = ragaKeys[currentRagaIdx] === 'none' ? 'Chromatic' : ragaKeys[currentRagaIdx];
-    label.classList.toggle('is-locked', isStrictRaga);
-    
+function cycleRaga(direction) {
+    currentRagaIdx = (currentRagaIdx + direction + ragaKeys.length) % ragaKeys.length;
+    const selected = ragaById.get(ragaKeys[currentRagaIdx]);
+    const label = document.getElementById("current-raga-name");
+    label.innerText = selected ? selected.name : "Chromatic";
+    label.classList.toggle("is-locked", isStrictRaga);
     applyRagaFilter();
 }
 
-function applyRagaFilter(ragaName) {
-    const selected = (ragaName || ragaKeys[currentRagaIdx]).toLowerCase();
+function applyRagaFilter(ragaId) {
+    const selected = (ragaId || ragaKeys[currentRagaIdx]).toLowerCase();
     const allowed = ragas[selected];
-    
-    document.querySelectorAll('.key').forEach(el => {
-        el.classList.remove('highlight-y', 'highlight-p', 'highlight-o', 'highlight-b', 'highlight-g', 'raga-dimmed', 'raga-locked');
-        
+    document.querySelectorAll(".key").forEach(key => {
+        key.classList.remove("highlight-y", "highlight-p", "highlight-o", "highlight-b", "highlight-g", "raga-dimmed", "raga-locked");
         if (selected === "none" || !allowed) return;
-
-        const i = parseInt(el.dataset.idx);
-        const adjustedIdx = i - transposeShift;
-        const logicalNote = ((adjustedIdx % 12) + 12) % 12;
-
-        if (allowed.includes(logicalNote)) {
-            let mask = 'highlight-y';
-            if (['kalyan','purvi','marwa'].includes(selected)) mask = 'highlight-p';
-            if (['bhairav','todi','bhopali','shree'].includes(selected)) mask = 'highlight-o';
-            if (['malkauns','asavari','bhairavi'].includes(selected)) mask = 'highlight-b';
-            if (['khamaj','kafi','desh'].includes(selected)) mask = 'highlight-g';
-            el.classList.add(mask);
-        } else {
-            el.classList.add(isStrictRaga ? 'raga-locked' : 'raga-dimmed');
+        const index = parseInt(key.dataset.idx, 10);
+        const note = ((index - transposeShift) % 12 + 12) % 12;
+        if (!allowed.includes(note)) {
+            key.classList.add(isStrictRaga ? "raga-locked" : "raga-dimmed");
+            return;
         }
+        let color = "highlight-y";
+        if (["kalyan", "purvi", "marwa"].includes(selected)) color = "highlight-p";
+        if (["bhairav", "todi", "bhopali", "shree"].includes(selected)) color = "highlight-o";
+        if (["malkauns", "asavari", "bhairavi"].includes(selected)) color = "highlight-b";
+        if (["khamaj", "kafi", "desh"].includes(selected)) color = "highlight-g";
+        key.classList.add(color);
     });
 }
 
-function toggleSustain(s){
-    isSustain = s;
-    if (synth) {
-        synth.controllerChange(0, 64, s ? 127 : 0);
-    }
-    if(!s){
+function toggleSustain(enabled) {
+    isSustain = enabled;
+    setController(64, enabled ? 127 : 0);
+    if (!enabled) {
         isDroneMode = false;
         document.getElementById("hold-btn")?.classList.remove("active");
-        activeNotes.forEach((_, i) => { if (!heldKeys.has(i)) stopAudio(i); });
+        activeNotes.forEach((_, index) => {
+            if (!heldKeys.has(index)) stopAudio(index);
+        });
         sustainQueue.clear();
     }
 }
 
 function loop() {
     if (isManual) {
-        const targetFill = Math.min(100, reservoir + pumpCharge); 
-        reservoir += (targetFill - reservoir) * 0.04; 
-        pumpCharge *= 0.95; 
-        const drain = 0.02 + activeNotes.size * 0.03; 
-        reservoir = Math.max(0, reservoir - drain);
-
-        if (synth) {
-            const expressionVal = Math.floor((reservoir / 100) * 127);
-            const clampedExpression = Math.min(127, Math.max(0, expressionVal));
-            synth.controllerChange(0, 11, clampedExpression);
-        }
+        const targetFill = Math.min(100, reservoir + pumpCharge);
+        reservoir += (targetFill - reservoir) * 0.04;
+        pumpCharge *= 0.95;
+        reservoir = Math.max(0, reservoir - 0.02 - activeNotes.size * 0.03);
+        setController(11, Math.max(0, Math.min(127, Math.floor(reservoir / 100 * 127))));
     }
-
-    const airFillEl = document.getElementById('air-fill');
-    if (airFillEl) {
-        airFillEl.style.width = reservoir + "%";
-    }
-
+    const airFill = document.getElementById("air-fill");
+    if (airFill) airFill.style.width = `${reservoir}%`;
     requestAnimationFrame(loop);
 }
-
-let smoothedDataArray = null;
 
 function drawVisualizer() {
     requestAnimationFrame(drawVisualizer);
     if (!analyser) return;
-
-    const bufferLength = analyser.frequencyBinCount;
-    const dataArray = new Uint8Array(bufferLength);
-    analyser.getByteTimeDomainData(dataArray);
-
-    if (!smoothedDataArray || smoothedDataArray.length !== bufferLength) {
-        smoothedDataArray = new Float32Array(bufferLength);
-        for (let i = 0; i < bufferLength; i++) {
-            smoothedDataArray[i] = dataArray[i];
-        }
+    const data = new Uint8Array(analyser.frequencyBinCount);
+    analyser.getByteTimeDomainData(data);
+    if (!smoothedDataArray || smoothedDataArray.length !== data.length) {
+        smoothedDataArray = Float32Array.from(data);
     }
-
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.beginPath(); 
-    ctx.strokeStyle = "rgba(212,175,55,0.8)"; 
-    ctx.lineWidth = 1.5; 
-
-    const smoothingFactor = 0.25; 
-
-    for (let i = 0; i < bufferLength; i++) {
-        smoothedDataArray[i] += (dataArray[i] - smoothedDataArray[i]) * smoothingFactor;
-
-        const v = smoothedDataArray[i] / 128.0;
-        const x = (i / bufferLength) * canvas.width;
-        const y = (v * 0.5) * canvas.height;
-
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    ctx.beginPath();
+    ctx.strokeStyle = "rgba(212,175,55,0.8)";
+    ctx.lineWidth = 1.5;
+    for (let index = 0; index < data.length; index++) {
+        smoothedDataArray[index] += (data[index] - smoothedDataArray[index]) * 0.25;
+        const x = index / data.length * canvas.width;
+        const y = smoothedDataArray[index] / 128 * 0.5 * canvas.height;
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
     }
     ctx.stroke();
 }
 
-document.getElementById('start-btn').onclick = async () => {
-    audioCtx = new AudioContext();
+document.getElementById("start-btn").onclick = async () => {
+    const startButton = document.getElementById("start-btn");
+    startButton.disabled = true;
+    try {
+        await initHarmoniumAudio({
+            soundfontUrl: "./harmonium.sf2",
+            processorUrl: "https://unpkg.com/spessasynth_lib@4.3.0/dist/spessasynth_processor.min.js"
+        });
+        analyser = getAnalyser();
+        setVolume(baseVol);
+        isStarted = true;
+        document.getElementById("overlay")?.remove();
+        initKeyboard();
+        setupUIButtons();
+        await setupMIDI();
+        toggleNotation();
+        loop();
+        drawVisualizer();
+        window.addEventListener("contextmenu", event => event.preventDefault(), false);
+        window.addEventListener("dragstart", event => event.preventDefault(), false);
 
-    const processorUrl = "https://unpkg.com/spessasynth_lib@4.3.0/dist/spessasynth_processor.min.js";
-    const processorCode = await (await fetch(processorUrl)).text();
-    const blob = new Blob([processorCode], { type: "application/javascript" });
-    const blobUrl = URL.createObjectURL(blob);
-
-    await audioCtx.audioWorklet.addModule(blobUrl);
-    URL.revokeObjectURL(blobUrl);
-    
-    const sfont = await (await fetch("./harmonium.sf2")).arrayBuffer();
-    synth = new WorkletSynthesizer(audioCtx);
-    await synth.soundBankManager.addSoundBank(sfont, "main");
-    await synth.isReady;
-
-    volumeNode = audioCtx.createGain();
-    synth.connect(volumeNode);
-    volumeNode.connect(audioCtx.destination);
-
-    analyser = audioCtx.createAnalyser();
-    analyser.fftSize = 1024; 
-    const bufferLength = analyser.frequencyBinCount;
-    const dataArray = new Uint8Array(bufferLength);
-
-    synth.connect(analyser);
-    analyser.connect(volumeNode);
-    volumeNode.connect(audioCtx.destination);
-    
-    await audioCtx.resume();
-    synth.programChange(0, 0); 
-
-    isStarted = true;
-    document.getElementById('overlay')?.remove();
-    initKeyboard();
-    setupUIButtons();
-    setupMIDI();
-    toggleNotation();
-    loop();
-    drawVisualizer();
-
-    window.addEventListener('contextmenu', e => e.preventDefault(), false);
-    window.addEventListener('dragstart', e => e.preventDefault(), false);
-
-    const ragaNameLabel = document.getElementById('current-raga-name');
-    if (ragaNameLabel) {
-        ragaNameLabel.addEventListener("click", () => {
+        const ragaNameLabel = document.getElementById("current-raga-name");
+        ragaNameLabel?.addEventListener("click", () => {
             isStrictRaga = !isStrictRaga;
-            ragaNameLabel.classList.toggle('is-locked', isStrictRaga);
+            ragaNameLabel.classList.toggle("is-locked", isStrictRaga);
             applyRagaFilter();
         });
+        window.onkeydown = event => {
+            if (event.repeat) return;
+            if (event.code === "Space") {
+                event.preventDefault();
+                if (isManual) pumpCharge = Math.min(pumpCharge + 70, 100);
+                return;
+            }
+            if (event.key === "Shift") {
+                toggleSustain(true);
+                return;
+            }
+            const index = keyMap[event.key.toLowerCase()];
+            if (index !== undefined) handleKeyPress(index);
+        };
+        window.onkeyup = event => {
+            if (event.key === "Shift") toggleSustain(false);
+            const index = keyMap[event.key.toLowerCase()];
+            if (index !== undefined) handleKeyRelease(index);
+        };
+    } catch (error) {
+        startButton.disabled = false;
+        console.error("Harmonium audio initialization failed:", error);
     }
-
-    window.onkeydown = (e) => {
-        if (e.repeat) return;
-        if (e.code === 'Space') {
-            e.preventDefault();
-            if (isManual) pumpCharge = Math.min(pumpCharge + 70, 100);
-            return;
-        }
-        if (e.key === 'Shift') {
-            toggleSustain(true);
-            return;
-        }
-        const idx = keyMap[e.key.toLowerCase()];
-        if (idx !== undefined) handleKeyPress(idx);
-    };
-
-    window.onkeyup = (e) => {
-        if (e.key === 'Shift') toggleSustain(false);
-        const idx = keyMap[e.key.toLowerCase()];
-        if (idx !== undefined) handleKeyRelease(idx);
-    };
 };
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js");
+    navigator.serviceWorker.register("sw.js");
 }

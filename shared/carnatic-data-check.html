@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Carnatic Data Check</title>
+</head>
+<body>
+    <h1>Carnatic data check</h1>
+    <pre id="result" role="status">Checking shared data...</pre>
+    <script type="module">
+        import { CARNATIC_RAGAS, CARNATIC_TALAS, SWARA_SEMITONES } from "./carnatic-data.js";
+
+        const failures = [];
+        let checkedRagaNotes = 0;
+        let checkedTalaVariants = 0;
+
+        for (const raga of CARNATIC_RAGAS) {
+            for (const direction of ["arohana", "avarohana"]) {
+                for (const note of raga[direction]) {
+                    checkedRagaNotes++;
+                    const expected = SWARA_SEMITONES[note.swara];
+                    if (!Number.isInteger(expected) || expected < 0 || expected > 11 || note.semitone !== expected) {
+                        failures.push(`${raga.name} ${direction}: invalid ${note.swara} -> ${note.semitone}`);
+                    }
+                }
+            }
+        }
+
+        for (const tala of CARNATIC_TALAS) {
+            const variants = tala.variants || [tala];
+            for (const variant of variants) {
+                checkedTalaVariants++;
+                if (variant.anga.reduce((sum, beats) => sum + beats, 0) !== variant.beatCount) {
+                    failures.push(`${tala.name}: anga does not sum to ${variant.beatCount} beats`);
+                }
+            }
+        }
+
+        const result = document.getElementById("result");
+        result.dataset.status = failures.length ? "fail" : "pass";
+        result.textContent = failures.length
+            ? `FAIL\n${failures.join("\n")}`
+            : `PASS\n${CARNATIC_RAGAS.length} ragas, ${checkedRagaNotes} swara notes, ${checkedTalaVariants} tala variants checked.`;
+    </script>
+</body>
+</html>
