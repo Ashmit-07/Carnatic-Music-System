@@ -11,8 +11,9 @@ Sruthi is a browser-based Carnatic music project. It includes a set of front-end
 - **Compose** (`compose_sruthi/code.html`) — functional swara composition and playback workspace.
 - **Instruments** (`instruments_sruthi/code.html`) — instrument selection page.
 - **Harmonium Companion** (`harmonium_companion/index.html`) — playable browser-based harmonium.
+- **Tanpura Companion** (`tanpura_companion/index.html`) — playable browser-based Tanpura drone.
 
-The Learn page remains a dashboard prototype, and the Tanpura and Mridangam interfaces on the Instruments page are not yet fully playable. The Harmonium Companion is the main playable instrument and is linked from the Instruments page.
+The Learn page remains a dashboard prototype. Tanpura and Harmonium are playable from their companion pages. Mridangam remains pending.
 
 ### Composition workspace
 
@@ -54,6 +55,7 @@ Then open `http://localhost:8000/`. The root `index.html` redirects to the Home 
 - Learn: `http://localhost:8000/learn_sruthi/code.html`
 - Compose: `http://localhost:8000/compose_sruthi/code.html`
 - Instruments: `http://localhost:8000/instruments_sruthi/code.html`
+- Tanpura Companion: `http://localhost:8000/tanpura_companion/index.html`
 - Harmonium Companion: `http://localhost:8000/harmonium_companion/index.html`
 
 Use a local server for the Harmonium Companion rather than opening its HTML file directly. Its synthesis engine is loaded from unpkg, and the companion's fonts and the prototype pages' Tailwind CSS and fonts use external services, so an internet connection is needed. The soundfont is bundled at `harmonium_companion/harmonium.sf2`.
@@ -65,11 +67,14 @@ Use a local server for the Harmonium Companion rather than opening its HTML file
 ├── compose_sruthi/          # Composition workspace
 ├── harmonium_companion/     # Playable harmonium app, assets, and its own README/license
 ├── home_sruthi/             # Home page
-├── instruments_sruthi/      # Instrument selection and Tanpura visual demo
+├── instruments_sruthi/      # Instrument selection cards
 ├── learn_sruthi/            # Learning page prototype
 ├── sruthi_shadow/           # Visual design reference
+├── tanpura_companion/       # Playable Tanpura companion
 ├── index.html               # Redirects to the Home page
 └── README.md
 ```
 
 `sruthi_shadow/DESIGN.md` documents the visual direction. The Harmonium Companion is distributed under the MIT License; see `harmonium_companion/LICENSE` and `harmonium_companion/README.md`. That license applies to the companion and does not by itself define the license for the entire repository.
+
+The bundled `shared/Tambura.wasm` and the Tambura DSP integration originate from [olilarkin/Tambura](https://github.com/olilarkin/Tambura), distributed under GPL. They are separate from the MIT-licensed Harmonium Companion. The compiled WASM is a GPL derivative, so this repository should not be described as MIT-only while it ships this Tambura artifact.

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#fff8f5">
+  <title>Tanpura | Sruthi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-root">
+    <header class="site-header">
+      <div class="sruthi-header-inner">
+        <a class="site-brand" href="../home_sruthi/code.html" aria-label="Sruthi home">
+          <span class="brand-mark material-symbols-outlined" aria-hidden="true">graphic_eq</span>
+          <span class="brand-name">Sruthi</span>
+        </a>
+        <nav class="site-nav" aria-label="Main navigation">
+          <a href="../home_sruthi/code.html">Home</a>
+          <a href="../learn_sruthi/code.html">Learn</a>
+          <a href="../compose_sruthi/code.html">Compose</a>
+          <a class="active" href="../instruments_sruthi/code.html" aria-current="page">Instruments</a>
+        </nav>
+        <a class="back-link" href="../instruments_sruthi/code.html">
+          <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+          <span>All instruments</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="page-shell">
+      <section class="page-heading">
+        <div>
+          <p class="eyebrow">INSTRUMENTS · DRONE</p>
+          <h1>Tanpura <span>Companion</span></h1>
+          <p class="page-description">Set a tonic, shape the drone, and let the open strings sustain.</p>
+        </div>
+        <div class="playing-hint" id="playingHint">
+          <span class="material-symbols-outlined" aria-hidden="true">piano</span>
+          <span>Ready to play</span>
+        </div>
+      </section>
+
+      <p id="audioError" class="audio-error" role="alert" aria-live="polite" hidden></p>
+
+      <div class="workspace-grid">
+        <section class="workspace-main" aria-label="Interactive Tanpura">
+          <section class="surface-card performance-card">
+            <div class="card-heading">
+              <div>
+                <p class="eyebrow">YOUR INSTRUMENT</p>
+                <h2>Pluck the open strings</h2>
+              </div>
+              <div class="transport" aria-label="Tanpura playback controls">
+                <button id="stopBtn" class="transport-button" type="button" aria-label="Stop Tanpura">
+                  <span class="material-symbols-outlined" aria-hidden="true">stop</span>
+                </button>
+                <button id="playBtn" class="transport-button transport-primary" type="button" aria-label="Start auto-pluck" data-playing="false">
+                  <span class="material-symbols-outlined" aria-hidden="true">play_arrow</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="tanpura-stage">
+              <svg class="tanpura-svg" viewBox="0 0 700 600" role="img" aria-label="Mock Tanpura with four pluckable strings">
+                <ellipse cx="350" cy="532" rx="148" ry="42" fill="#d1c5b4" opacity="0.4"/>
+                <path d="M205 470 C228 560 472 560 495 470 C508 410 475 348 350 348 C225 348 192 410 205 470Z" fill="#f6e5db" stroke="#d1c5b4" stroke-width="5"/>
+                <path d="M218 462 C246 526 454 526 482 462 C470 398 430 368 350 368 C270 368 230 398 218 462Z" fill="#fff1e9" stroke="#e7d7cd" stroke-width="4"/>
+                <ellipse cx="350" cy="445" rx="112" ry="68" fill="#e7d7cd" opacity="0.78"/>
+                <ellipse cx="350" cy="445" rx="78" ry="45" fill="#fff1e9" stroke="#d1c5b4" stroke-width="4"/>
+                <ellipse cx="350" cy="445" rx="42" ry="25" fill="#f6e5db" stroke="#c5a059" stroke-width="3"/>
+                <path d="M330 340 L370 340 L388 90 L312 90 Z" fill="#fff1e9" stroke="#d1c5b4" stroke-width="5"/>
+                <path d="M337 334 L363 334 L374 92 L326 92 Z" fill="#f6e5db" stroke="#e7d7cd" stroke-width="2"/>
+                <path d="M278 390 C320 412 380 412 422 390" fill="none" stroke="#9a442d" stroke-width="13" stroke-linecap="round"/>
+                <path d="M290 385 C326 400 374 400 410 385" fill="none" stroke="#ffdea5" stroke-width="3" stroke-linecap="round"/>
+                <g fill="#c5a059" stroke="#775a19" stroke-width="4">
+                  <circle cx="292" cy="118" r="13"/><circle cx="408" cy="118" r="13"/>
+                  <circle cx="282" cy="182" r="13"/><circle cx="418" cy="182" r="13"/>
+                </g>
+                <g fill="#775a19" font-family="Inter, sans-serif" font-size="17" font-weight="700" text-anchor="middle">
+                  <text x="292" y="123">Pa</text><text x="408" y="123">Sa</text>
+                  <text x="282" y="187">Sa</text><text x="418" y="187">Sa</text>
+                </g>
+                <g class="tanpura-string" data-string="0" tabindex="0" role="button" aria-label="Pluck Pa string">
+                  <line x1="292" y1="118" x2="422" y2="402" stroke="transparent" stroke-width="22"/>
+                  <line class="string-line" x1="292" y1="118" x2="422" y2="402" stroke="#775a19" stroke-width="3" stroke-linecap="round"/>
+                </g>
+                <g class="tanpura-string" data-string="1" tabindex="0" role="button" aria-label="Pluck first Sa string">
+                  <line x1="408" y1="118" x2="404" y2="402" stroke="transparent" stroke-width="22"/>
+                  <line class="string-line" x1="408" y1="118" x2="404" y2="402" stroke="#c5a059" stroke-width="2.5" stroke-linecap="round"/>
+                </g>
+                <g class="tanpura-string" data-string="2" tabindex="0" role="button" aria-label="Pluck second Sa string">
+                  <line x1="282" y1="182" x2="296" y2="402" stroke="transparent" stroke-width="22"/>
+                  <line class="string-line" x1="282" y1="182" x2="296" y2="402" stroke="#c5a059" stroke-width="2" stroke-linecap="round"/>
+                </g>
+                <g class="tanpura-string" data-string="3" tabindex="0" role="button" aria-label="Pluck third Sa string">
+                  <line x1="418" y1="182" x2="350" y2="402" stroke="transparent" stroke-width="22"/>
+                  <line class="string-line" x1="418" y1="182" x2="350" y2="402" stroke="#9a442d" stroke-width="1.5" stroke-linecap="round"/>
+                </g>
+              </svg>
+            </div>
+          </section>
+        </section>
+
+        <aside class="workspace-sidebar">
+          <section class="surface-card settings-card">
+            <div class="card-heading">
+              <div><p class="eyebrow">PERSONALIZE</p><h2>Drone settings</h2></div>
+              <span class="settings-icon material-symbols-outlined" aria-hidden="true">tune</span>
+            </div>
+            <label class="control-field" for="sruthiPitch">
+              <span>Sruthi (Sa)</span>
+              <select id="sruthiPitch" aria-label="Sruthi Sa MIDI tonic"></select>
+            </label>
+            <label class="control-field" for="tempoSlider">
+              <span class="control-label"><span>Auto-pluck tempo</span><output id="tempoValue">0.18 Hz</output></span>
+              <input id="tempoSlider" class="sruthi-slider" type="range" min="0.05" max="0.5" step="0.01" value="0.18">
+            </label>
+            <label class="control-field" for="jawariSlider">
+              <span class="control-label"><span>Jawari buzz</span><output id="jawariValue">0.25</output></span>
+              <input id="jawariSlider" class="sruthi-slider" type="range" min="0" max="1" step="0.01" value="0.25">
+            </label>
+            <label class="control-field" for="volumeSlider">
+              <span class="control-label"><span>Volume</span><output id="volumeValue">0 dB</output></span>
+              <input id="volumeSlider" class="sruthi-slider" type="range" min="-36" max="4" step="0.5" value="0">
+            </label>
+            <label class="control-field" for="decaySlider">
+              <span class="control-label"><span>Decay</span><output id="decayValue">14 s</output></span>
+              <input id="decaySlider" class="sruthi-slider" type="range" min="0" max="100" step="1" value="14">
+            </label>
+          </section>
+        </aside>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <span>Sruthi · Explore the Soul of Carnatic Music</span>
+      <a href="../instruments_sruthi/code.html">Back to instruments</a>
+    </footer>
+  </div>
+  <script type="module" src="main.js"></script>
+  <script type="module" src="../shared/site-navigation.js"></script>
+</body>
+</html>

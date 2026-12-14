@@ -2,6 +2,8 @@ import { tamburaFactory } from "./faust-tambura.js";
 import { BRIDGE_IR } from "./tanpura-bridge-ir.js";
 
 export const TANPURA_PARAMS = Object.freeze({
+    sa: "/Tambura/main/sa",
+    volume: "/Tambura/volume",
     highFreqLoss: "/Tambura/main/high_freq_loss",
     jawari: "/Tambura/main/jawari",
     harmonicMotion: "/Tambura/main/harmonic_motion",
@@ -11,6 +13,7 @@ export const TANPURA_PARAMS = Object.freeze({
 });
 
 const INITIAL_VALUES = Object.freeze({
+    [TANPURA_PARAMS.sa]: 36,
     [TANPURA_PARAMS.highFreqLoss]: 0.35,
     [TANPURA_PARAMS.jawari]: 0.25,
     [TANPURA_PARAMS.harmonicMotion]: 0.08,
@@ -27,6 +30,12 @@ let wetGain;
 let initialization;
 const masterLevel = 0.8;
 let masterStopped = false;
+
+async function resumeTanpuraContext() {
+    if (audioContext?.state === "suspended") {
+        await audioContext.resume();
+    }
+}
 
 function restoreMasterGain() {
     if (!audioContext || !masterGain) return;
@@ -102,6 +111,7 @@ export function initTanpuraAudio() {
 
 export async function pluckString(index) {
     await initTanpuraAudio();
+    await resumeTanpuraContext();
     const stringIndex = Math.max(0, Math.min(3, Math.round(Number(index) || 0)));
     restoreMasterGain();
     const path = `/Tambura/trigger/pluck${stringIndex}`;
@@ -113,6 +123,7 @@ export async function pluckString(index) {
 
 export async function setAutoPluck(enabled) {
     await initTanpuraAudio();
+    await resumeTanpuraContext();
     if (enabled) restoreMasterGain();
     dspNode.setParamValue(TANPURA_PARAMS.enableAutoPluck, enabled ? 1 : 0);
 }
@@ -132,14 +143,13 @@ export function stopTanpura() {
 
 export async function setTanpuraParam(path, value) {
     await initTanpuraAudio();
+    await resumeTanpuraContext();
     dspNode.setParamValue(path, Number(value));
 }
 
 export async function setTanpuraVolume(dbValue) {
     await initTanpuraAudio();
-    if (!masterGain) return;
+    await resumeTanpuraContext();
     const db = Math.max(-36, Math.min(4, Number(dbValue) || 0));
-    const now = audioContext.currentTime;
-    masterGain.gain.cancelScheduledValues(now);
-    masterGain.gain.setValueAtTime(Math.pow(10, db / 20), now);
+    dspNode.setParamValue(TANPURA_PARAMS.volume, db);
 }

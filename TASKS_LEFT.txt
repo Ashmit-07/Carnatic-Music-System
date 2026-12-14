@@ -12,8 +12,6 @@ Composition
 
 Instruments
 -----------
-- Add playable Tanpura audio and working drone controls.
-- Make the Tanpura string pitches and stop controls work.
 - Implement a playable Mridangam with rhythm patterns or individual strokes.
 
 Polish
@@ -23,6 +21,9 @@ Polish
 
 Recently completed
 ------------------
+- Tanpura companion page with interactive SVG strings, keyboard plucking, and auto-pluck controls.
+- Tanpura tonic, jawari, decay, tempo, and volume controls connected to the Faust WASM DSP.
+- Tanpura stop/restore behavior and separate Tanpura instrument entry page.
 - Raga, Tala, BPM, volume, octave, undo/redo, and timeline controls.
 - Editable swara sequences with rests and an example composition.
 - Playback scheduled with the selected tempo and tala using the bundled soundfont.
