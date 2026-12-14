@@ -4,16 +4,25 @@
 
 Sruthi is a browser-based Carnatic music project. It includes a set of front-end page prototypes and a playable Harmonium Companion.
 
-## What’s included
+## What is included
 
-- **Home** (`home_sruthi/code.html`) — project landing page.
-- **Learn** (`learn_sruthi/code.html`) — learning dashboard prototype.
-- **Compose** (`compose_sruthi/code.html`) — functional swara composition and playback workspace.
-- **Instruments** (`instruments_sruthi/code.html`) — instrument selection page.
-- **Harmonium Companion** (`harmonium_companion/index.html`) — playable browser-based harmonium.
-- **Tanpura Companion** (`tanpura_companion/index.html`) — playable browser-based Tanpura drone.
+- **Home** (`home_sruthi/code.html`) - project landing page.
+- **Learn** (`learn_sruthi/code.html`) - Beginner, Medium, and Advanced PDF lesson viewers with open and download actions.
+- **Compose** (`compose_sruthi/code.html`) - functional swara composition and playback workspace.
+- **Instruments** (`instruments_sruthi/code.html`) - instrument selection page.
+- **Harmonium Companion** (`harmonium_companion/index.html`) - playable browser-based harmonium.
+- **Tanpura Companion** (`tanpura_companion/index.html`) - playable browser-based Tanpura drone.
 
-The Learn page remains a dashboard prototype. Tanpura and Harmonium are playable from their companion pages. Mridangam remains pending.
+### Current feature status
+
+| Area | Status |
+| --- | --- |
+| Learn lesson PDFs | Available for Beginner, Medium, and Advanced levels |
+| Composition editor | Implemented with playback and file/audio export |
+| Tanpura companion | Implemented with interactive strings and controllable drone synthesis |
+| Harmonium companion | Implemented with keyboard, MIDI, raga, drone, and effect controls |
+| Mridangam companion | Placeholder page; not yet playable |
+| Learning progress | Not implemented; the displayed progress UI is decorative |
 
 ### Composition workspace
 

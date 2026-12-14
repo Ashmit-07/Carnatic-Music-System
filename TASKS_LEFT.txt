@@ -3,29 +3,49 @@ Sruthi - Tasks Left
 
 Learning
 --------
-- Turn the Learn page prototype into working lessons and practice activities.
-- Add real progress tracking instead of placeholder progress indicators.
+- Replace decorative progress indicators with real lesson progress stored in the browser.
+- Add practice activities that use the lesson material instead of PDF-only navigation.
+- Improve PDF viewing fallbacks and add text or mobile-friendly lesson alternatives.
+
+Mridangam
+---------
+- Implement a playable Mridangam companion.
+- Add individual thoppi and valantalai strokes for keyboard and pointer input.
+- Add tappable practice patterns and tala-based rhythm sequences.
+- Add tempo, volume, and pattern controls.
 
 Composition
 -----------
-- Audio and MIDI export are implemented; continue testing exported playback and compatibility.
+- Test WAV and MIDI exports across browsers and external music software.
+- Verify that MIDI exports preserve notes, rests, tala timing, and selected tempo.
+- Improve composition import/export validation and handling of invalid JSON files.
 
-Instruments
------------
-- Implement a playable Mridangam with rhythm patterns or individual strokes.
+Tanpura
+-------
+- Test WASM synthesis, restore behavior, and auto-pluck controls across browsers.
+- Add loading and unsupported-browser feedback when the Tanpura DSP cannot start.
 
-Polish
-------
-- Connect the page workflows and remove placeholder or non-functional controls.
-- Test responsive layouts, keyboard accessibility, and audio behavior across browsers.
+Harmonium
+---------
+- Verify MIDI input behavior and test WebMIDI fallback messaging.
+- Test bellows, sustain, octave, drone, and chorus behavior on touch and desktop devices.
+
+Polish and reliability
+----------------------
+- Remove placeholder footer links and add real privacy, terms, support, and copyright content.
+- Replace external Tailwind CDN use where practical with a reliable local build.
+- Test responsive layouts at desktop, tablet, and mobile widths.
+- Review keyboard navigation, focus states, ARIA labels, and screen-reader behavior.
+- Test every audio control with the browser's autoplay policies enabled.
+- Document browser and MIDI requirements in the app and repository.
 
 Recently completed
 ------------------
-- Tanpura companion page with interactive SVG strings, keyboard plucking, and auto-pluck controls.
-- Tanpura tonic, jawari, decay, tempo, and volume controls connected to the Faust WASM DSP.
-- Tanpura stop/restore behavior and separate Tanpura instrument entry page.
-- Raga, Tala, BPM, volume, octave, undo/redo, and timeline controls.
+- Beginner, Medium, and Advanced lesson PDF tabs with open/download links.
+- Tanpura companion page with interactive SVG strings and auto-pluck controls.
+- Tanpura tonic, jawari, decay, tempo, and volume controls connected to Faust WASM.
+- Tanpura stop/restore behavior and an Instruments-page entry.
+- Raga, tala, BPM, volume, octave, undo/redo, and timeline controls.
 - Editable swara sequences with rests and an example composition.
 - Playback scheduled with the selected tempo and tala using the bundled soundfont.
-- Composition autosave plus JSON save/load.
-- WAV audio, MIDI, and copyable swara-string export.
+- Composition autosave, JSON save/load, copyable swara strings, WAV export, and MIDI export.
