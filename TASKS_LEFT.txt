@@ -8,18 +8,23 @@ Learning
 
 Composition
 -----------
-- Make the Raga, Tala, and BPM controls functional.
-- Let users create and edit swara sequences on the composition timeline.
-- Connect playback to the Harmonium Companion sound engine and bundled soundfont.
-- Schedule notes using the selected tempo and tala.
-- Add save/load for compositions; consider audio or MIDI export.
+- Audio and MIDI export are implemented; continue testing exported playback and compatibility.
 
 Instruments
 -----------
-- Add playable Tanpura audio and working drone/string controls.
+- Add playable Tanpura audio and working drone controls.
+- Make the Tanpura string pitches and stop controls work.
 - Implement a playable Mridangam with rhythm patterns or individual strokes.
 
 Polish
 ------
 - Connect the page workflows and remove placeholder or non-functional controls.
 - Test responsive layouts, keyboard accessibility, and audio behavior across browsers.
+
+Recently completed
+------------------
+- Raga, Tala, BPM, volume, octave, undo/redo, and timeline controls.
+- Editable swara sequences with rests and an example composition.
+- Playback scheduled with the selected tempo and tala using the bundled soundfont.
+- Composition autosave plus JSON save/load.
+- WAV audio, MIDI, and copyable swara-string export.

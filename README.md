@@ -8,11 +8,23 @@ Sruthi is a browser-based Carnatic music project. It includes a set of front-end
 
 - **Home** (`home_sruthi/code.html`) — project landing page.
 - **Learn** (`learn_sruthi/code.html`) — learning dashboard prototype.
-- **Compose** (`compose_sruthi/code.html`) — composition workspace prototype.
+- **Compose** (`compose_sruthi/code.html`) — functional swara composition and playback workspace.
 - **Instruments** (`instruments_sruthi/code.html`) — instrument selection page.
 - **Harmonium Companion** (`harmonium_companion/index.html`) — playable browser-based harmonium.
 
-The Home, Learn, Compose, and Instruments pages are prototypes, not a fully connected learning or composition application. The Tanpura string controls provide visual feedback only, and the Mridangam is not playable. The Harmonium Companion is the playable instrument and is linked from the Instruments page.
+The Learn page remains a dashboard prototype, and the Tanpura and Mridangam interfaces on the Instruments page are not yet fully playable. The Harmonium Companion is the main playable instrument and is linked from the Instruments page.
+
+### Composition workspace
+
+The Compose page supports:
+
+- Raga and Tala selection, including tala beat variants.
+- Adjustable BPM, volume, root pitch, and octave.
+- Adding, removing, and undoing swara notes and rests.
+- Timeline playback, scrubbing, pause, stop, and an example composition.
+- Local browser autosave.
+- JSON save/load, copyable swara strings, MIDI export, and WAV audio export.
+- Playback through the bundled Harmonium Companion soundfont.
 
 ### Harmonium Companion
 
@@ -50,7 +62,7 @@ Use a local server for the Harmonium Companion rather than opening its HTML file
 
 ```text
 .
-├── compose_sruthi/          # Composition page prototype
+├── compose_sruthi/          # Composition workspace
 ├── harmonium_companion/     # Playable harmonium app, assets, and its own README/license
 ├── home_sruthi/             # Home page
 ├── instruments_sruthi/      # Instrument selection and Tanpura visual demo
