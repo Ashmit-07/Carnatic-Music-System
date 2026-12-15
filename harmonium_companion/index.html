@@ -40,7 +40,7 @@
                   </tr>
                   <tr>
                      <td>Scroll keyboard</td>
-                     <td>Right-click and drag</td>
+                     <td>Swipe or use the octave controls</td>
                   </tr>
                   <tr>
                      <td>Filter raga notes</td>
@@ -55,20 +55,22 @@
 
       <div class="app-root">
          <header class="site-header">
-            <a class="site-brand" href="../home_sruthi/code.html" aria-label="Sruthi home">
-               <span class="brand-mark material-symbols-outlined" aria-hidden="true">graphic_eq</span>
-               <span class="brand-name">Sruthi</span>
-            </a>
-            <nav class="site-nav" aria-label="Main navigation">
-               <a href="../home_sruthi/code.html">Home</a>
-               <a href="../learn_sruthi/code.html">Learn</a>
-               <a href="../compose_sruthi/code.html">Compose</a>
-               <a class="active" href="../instruments_sruthi/code.html" aria-current="page">Instruments</a>
-            </nav>
-            <a class="back-link" href="../instruments_sruthi/code.html">
-               <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
-               <span>All instruments</span>
-            </a>
+            <div class="sruthi-header-inner">
+               <a class="site-brand" href="../home_sruthi/code.html" aria-label="Sruthi home">
+                  <span class="brand-mark material-symbols-outlined" aria-hidden="true">graphic_eq</span>
+                  <span class="brand-name">Sruthi</span>
+               </a>
+               <nav class="site-nav" aria-label="Main navigation">
+                  <a href="../home_sruthi/code.html">Home</a>
+                  <a href="../learn_sruthi/code.html">Learn</a>
+                  <a href="../compose_sruthi/code.html">Compose</a>
+                  <a class="active" href="../instruments_sruthi/code.html" aria-current="page">Instruments</a>
+               </nav>
+               <a class="back-link" href="../instruments_sruthi/code.html">
+                  <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+                  <span>All instruments</span>
+               </a>
+            </div>
          </header>
 
          <main class="page-shell">
@@ -148,6 +150,10 @@
                               </label>
                               <span class="toggle-label">Sargam</span>
                            </div>
+                           <button id="labels-toggle" class="labels-toggle" type="button" aria-pressed="false">
+                              <span class="material-symbols-outlined" aria-hidden="true">visibility_off</span>
+                              <span class="labels-toggle-text">Hide labels</span>
+                           </button>
                         </div>
                         <div class="octave-control">
                            <span class="toggle-label">OCTAVE</span>
@@ -159,10 +165,20 @@
                         </div>
                      </div>
 
+                     <div class="keyboard-scroll-controls" role="group" aria-label="Scroll keyboard by octave">
+                        <button class="keyboard-scroll-button" type="button" data-scroll-direction="-1" aria-label="Scroll one octave left">
+                           <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+                           <span>Previous octave</span>
+                        </button>
+                        <button class="keyboard-scroll-button" type="button" data-scroll-direction="1" aria-label="Scroll one octave right">
+                           <span>Next octave</span>
+                           <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+                        </button>
+                     </div>
                      <div class="keyboard-wrapper" aria-label="Scrollable harmonium keyboard">
                         <div id="keyboard" class="keyboard"></div>
                      </div>
-                     <p class="keyboard-caption">Select a key or use the home row on your keyboard. Right-click and drag to explore more notes.</p>
+                     <p class="keyboard-caption">Tap or press keys to play. Swipe or use the octave controls to explore more notes.</p>
                   </section>
                </section>
 
@@ -249,7 +265,7 @@
                         <div class="key-map-row"><span class="key-map-label">Upper range</span><span><kbd>K</kbd> <kbd>O</kbd> <kbd>L</kbd> <kbd>P</kbd> <kbd>;</kbd> <kbd>'</kbd></span></div>
                      </div>
                      <p class="guide-note">Keys follow chromatic order: white-note keys alternate with the in-between notes. Click an on-screen key or play with a MIDI keyboard as well.</p>
-                     <p class="guide-note">Right-click and drag the on-screen keyboard to scroll across its full range.</p>
+                     <p class="guide-note">Swipe the on-screen keyboard or use the octave controls to move across its full range.</p>
                   </section>
 
                   <section class="guide-section" aria-labelledby="guide-raga-title">
@@ -291,5 +307,6 @@
          }
       </script>
       <script type="module" src="main.js"></script>
+      <script type="module" src="../shared/site-navigation.js"></script>
    </body>
 </html>

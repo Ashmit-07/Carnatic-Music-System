@@ -26,13 +26,11 @@
 }
 
 html {
-   min-width: 320px;
    min-height: 100%;
    background: var(--surface);
 }
 
 body {
-   min-width: 320px;
    min-height: 100vh;
    margin: 0;
    background:
@@ -74,7 +72,7 @@ select:focus-visible,
 .site-header {
    position: sticky;
    top: 0;
-   z-index: 100;
+   z-index: 6000;
    display: flex;
    align-items: center;
    justify-content: space-between;
@@ -85,6 +83,15 @@ select:focus-visible,
    border-bottom: 1px solid rgba(209, 197, 180, 0.55);
    background: rgba(255, 248, 245, 0.88);
    backdrop-filter: blur(16px);
+}
+
+.sruthi-header-inner {
+   display: flex;
+   width: 100%;
+   min-width: 0;
+   align-items: center;
+   justify-content: space-between;
+   gap: 24px;
 }
 
 .site-brand {
@@ -561,6 +568,47 @@ select:focus-visible,
    gap: 9px;
 }
 
+.labels-toggle,
+.keyboard-scroll-button {
+   display: inline-flex;
+   min-height: 44px;
+   align-items: center;
+   justify-content: center;
+   gap: 7px;
+   padding: 8px 12px;
+   border: 1px solid rgba(209, 197, 180, 0.65);
+   border-radius: 999px;
+   background: var(--surface);
+   color: var(--primary);
+   font-size: 12px;
+   font-weight: 600;
+   cursor: pointer;
+   box-shadow: 2px 2px 5px rgba(209, 197, 180, 0.4), -2px -2px 5px #fff;
+}
+
+.labels-toggle[aria-pressed="true"] {
+   background: var(--surface-container);
+   box-shadow: inset 2px 2px 5px rgba(209, 197, 180, 0.55), inset -2px -2px 5px #fff;
+}
+
+.keyboard-scroll-controls {
+   display: flex;
+   gap: 10px;
+   margin: 8px 0;
+}
+
+.keyboard-scroll-button {
+   flex: 1 1 0;
+   justify-content: space-between;
+   padding-right: 14px;
+   padding-left: 14px;
+}
+
+.keyboard-scroll-button .material-symbols-outlined,
+.labels-toggle .material-symbols-outlined {
+   font-size: 19px;
+}
+
 .octave-control {
    display: flex;
    align-items: center;
@@ -623,18 +671,17 @@ select:focus-visible,
    height: 190px;
    overflow-x: auto;
    overflow-y: hidden;
+   touch-action: pan-x;
+   overscroll-behavior-x: contain;
+   scroll-behavior: smooth;
    padding: 8px 8px 12px;
    border: 1px solid rgba(209, 197, 180, 0.65);
    border-radius: 16px;
    background: var(--surface-container);
    box-shadow: inset 3px 3px 7px rgba(209, 197, 180, 0.62), inset -3px -3px 7px #fff;
-   cursor: grab;
+   cursor: auto;
    scrollbar-color: #c5a059 #f0dfd6;
    scrollbar-width: thin;
-}
-
-.keyboard-wrapper.grabbing {
-   cursor: grabbing;
 }
 
 .keyboard {
@@ -660,6 +707,7 @@ select:focus-visible,
    cursor: pointer;
    transition: transform 80ms ease, filter 80ms ease;
    user-select: none;
+   touch-action: pan-x;
    z-index: 1;
 }
 
@@ -1260,25 +1308,15 @@ kbd {
 @media (max-width: 760px) {
    .site-header {
       min-height: 66px;
-      flex-wrap: wrap;
-      gap: 10px 16px;
       padding: 10px 20px;
+   }
+
+   .sruthi-header-inner {
+      gap: 12px;
    }
 
    .brand-name {
       font-size: 24px;
-   }
-
-   .site-nav {
-      order: 3;
-      width: 100%;
-      justify-content: center;
-      gap: clamp(14px, 5vw, 32px);
-      padding-top: 3px;
-   }
-
-   .site-nav a {
-      font-size: 12px;
    }
 
    .back-link {
@@ -1329,11 +1367,6 @@ kbd {
    .site-header {
       padding-right: 15px;
       padding-left: 15px;
-   }
-
-   .site-nav {
-      justify-content: space-between;
-      gap: 8px;
    }
 
    .back-link {

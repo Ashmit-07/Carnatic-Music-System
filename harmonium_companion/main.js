@@ -46,9 +46,12 @@ const ragas = {
 const ragaById = new Map(CARNATIC_RAGAS.map(entry => [entry.id, entry]));
 const ragaKeys = Object.keys(ragas);
 const requestedRagaId = new URLSearchParams(window.location.search).get("raga");
-if (ragaById.has(requestedRagaId)) {
-    currentRagaIdx = ragaKeys.indexOf(requestedRagaId);
-    document.getElementById("current-raga-name").textContent = ragaById.get(requestedRagaId).name;
+const requestedRaga = CARNATIC_RAGAS.find(entry =>
+    entry.id === requestedRagaId || entry.name.toLocaleLowerCase() === requestedRagaId?.toLocaleLowerCase()
+);
+if (requestedRaga) {
+    currentRagaIdx = ragaKeys.indexOf(requestedRaga.id);
+    document.getElementById("current-raga-name").textContent = requestedRaga.name;
 }
 const canvas = document.getElementById("visualizer-canvas");
 const ctx = canvas.getContext("2d");
@@ -59,9 +62,19 @@ function initKeyboard() {
     if (!keyboard || !keyboardWrapper) return;
 
     keyboard.innerHTML = "";
-    let isDragging = false;
-    let startX = 0;
-    let scrollLeft = 0;
+    const activePointers = new Map();
+    const pointersByKey = new Map();
+    const releasePointer = pointerId => {
+        const index = activePointers.get(pointerId);
+        if (index === undefined) return;
+        activePointers.delete(pointerId);
+        const pointers = pointersByKey.get(index);
+        pointers?.delete(pointerId);
+        if (!pointers?.size) {
+            pointersByKey.delete(index);
+            handleKeyRelease(index);
+        }
+    };
 
     for (let index = 0; index < 48; index++) {
         const key = document.createElement("div");
@@ -72,34 +85,41 @@ function initKeyboard() {
         key.innerHTML = `<span class="note-txt">${noteName}${displayOctave}</span>`;
         keyboard.appendChild(key);
 
-        key.onmousedown = event => {
-            if (event.button === 0) {
-                const rect = key.getBoundingClientRect();
-                const velocity = ((event.clientY - rect.top) / rect.height) * 0.7 + 0.3;
-                handleKeyPress(index, velocity);
-            } else if (event.button === 2) {
-                isDragging = true;
-                keyboardWrapper.classList.add("grabbing");
-                startX = event.pageX - keyboardWrapper.offsetLeft;
-                scrollLeft = keyboardWrapper.scrollLeft;
+        key.addEventListener("pointerdown", event => {
+            if (event.button !== 0 || activePointers.has(event.pointerId)) return;
+            const rect = key.getBoundingClientRect();
+            const velocity = ((event.clientY - rect.top) / rect.height) * 0.7 + 0.3;
+            let pointers = pointersByKey.get(index);
+            if (!pointers) {
+                pointers = new Set();
+                pointersByKey.set(index, pointers);
             }
-        };
-        key.onmouseup = event => {
-            if (event.button === 0) handleKeyRelease(index);
-        };
-        key.onmouseleave = () => handleKeyRelease(index);
+            const isFirstPointer = pointers.size === 0;
+            pointers.add(event.pointerId);
+            activePointers.set(event.pointerId, index);
+            if (key.setPointerCapture) key.setPointerCapture(event.pointerId);
+            if (isFirstPointer) handleKeyPress(index, velocity);
+        });
+        key.addEventListener("pointerup", event => releasePointer(event.pointerId));
+        key.addEventListener("pointercancel", event => releasePointer(event.pointerId));
+        key.addEventListener("lostpointercapture", event => releasePointer(event.pointerId));
     }
 
-    window.addEventListener("mousemove", event => {
-        if (!isDragging) return;
-        const x = event.pageX - keyboardWrapper.offsetLeft;
-        keyboardWrapper.scrollLeft = scrollLeft - (x - startX) * 1.2;
+    window.addEventListener("blur", () => {
+        [...activePointers.keys()].forEach(releasePointer);
     });
-    window.addEventListener("mouseup", event => {
-        if (event.button === 2) {
-            isDragging = false;
-            keyboardWrapper.classList.remove("grabbing");
-        }
+    document.querySelectorAll("[data-scroll-direction]").forEach(button => {
+        button.addEventListener("click", () => {
+            const firstKey = keyboard.querySelector('[data-idx="0"]');
+            const nextOctave = keyboard.querySelector('[data-idx="12"]');
+            const octaveWidth = firstKey && nextOctave
+                ? nextOctave.offsetLeft - firstKey.offsetLeft
+                : keyboardWrapper.clientWidth * 0.75;
+            keyboardWrapper.scrollBy({
+                left: Number(button.dataset.scrollDirection) * octaveWidth,
+                behavior: "smooth"
+            });
+        });
     });
     keyboardWrapper.addEventListener("scroll", () => {
         const viewCenter = keyboardWrapper.scrollLeft + keyboardWrapper.clientWidth / 2;
@@ -116,15 +136,16 @@ function initKeyboard() {
         document.getElementById(targetId)?.classList.add("active");
     });
 
-    setTimeout(() => {
-        const targetKey = keyboard.querySelector('[data-idx="5"]');
-        if (!targetKey) return;
-        keyboardWrapper.scrollLeft = targetKey.offsetLeft + 1;
-        octaveShift = 0;
-        toggleNotation();
-        document.querySelectorAll(".oct-led").forEach(led => led.classList.remove("active"));
-        document.getElementById("oct-mid")?.classList.add("active");
-    }, 300);
+    const targetKey = keyboard.querySelector('[data-idx="5"]');
+    if (!targetKey) return;
+    const scrollBehavior = keyboardWrapper.style.scrollBehavior;
+    keyboardWrapper.style.scrollBehavior = "auto";
+    keyboardWrapper.scrollLeft = targetKey.offsetLeft + 1;
+    keyboardWrapper.style.scrollBehavior = scrollBehavior;
+    octaveShift = 0;
+    toggleNotation();
+    document.querySelectorAll(".oct-led").forEach(led => led.classList.remove("active"));
+    document.getElementById("oct-mid")?.classList.add("active");
 }
 
 function setupUIButtons() {
@@ -136,11 +157,12 @@ function setupUIButtons() {
     });
 
     const notationCheckbox = document.getElementById("notation-checkbox");
-    const notationContainer = notationCheckbox?.closest(".switch-group") || notationCheckbox;
-    notationContainer?.addEventListener("contextmenu", event => {
-        event.preventDefault();
+    document.getElementById("labels-toggle")?.addEventListener("click", event => {
         labelsHidden = !labelsHidden;
-        notationContainer.style.opacity = labelsHidden ? "0.4" : "1";
+        const toggle = event.currentTarget;
+        toggle.setAttribute("aria-pressed", String(labelsHidden));
+        toggle.querySelector(".labels-toggle-text").textContent = labelsHidden ? "Show labels" : "Hide labels";
+        toggle.querySelector(".material-symbols-outlined").textContent = labelsHidden ? "visibility" : "visibility_off";
         toggleNotation();
     });
     notationCheckbox?.addEventListener("change", toggleNotation);
@@ -480,7 +502,6 @@ document.getElementById("start-btn").onclick = async () => {
         toggleNotation();
         loop();
         drawVisualizer();
-        window.addEventListener("contextmenu", event => event.preventDefault(), false);
         window.addEventListener("dragstart", event => event.preventDefault(), false);
 
         const ragaNameLabel = document.getElementById("current-raga-name");
