@@ -45,6 +45,11 @@ const ragas = {
 };
 const ragaById = new Map(CARNATIC_RAGAS.map(entry => [entry.id, entry]));
 const ragaKeys = Object.keys(ragas);
+const requestedRagaId = new URLSearchParams(window.location.search).get("raga");
+if (ragaById.has(requestedRagaId)) {
+    currentRagaIdx = ragaKeys.indexOf(requestedRagaId);
+    document.getElementById("current-raga-name").textContent = ragaById.get(requestedRagaId).name;
+}
 const canvas = document.getElementById("visualizer-canvas");
 const ctx = canvas.getContext("2d");
 

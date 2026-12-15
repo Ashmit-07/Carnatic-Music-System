@@ -1248,5 +1248,8 @@ function setupEditorControls() {
 }
 
 restoreSavedState();
+const requestedRagaId = new URLSearchParams(window.location.search).get("raga");
+const requestedRaga = CARNATIC_RAGAS.find(raga => raga.id === requestedRagaId);
+if (requestedRaga) state.raga = requestedRaga.name;
 setupEditorControls();
 render();
