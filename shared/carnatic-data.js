@@ -22,35 +22,36 @@ const notes = labels => labels.map(swara => ({
     semitone: SWARA_SEMITONES[swara]
 }));
 
-const raga = (id, name, arohana, avarohana = [...arohana].reverse()) => ({
+const raga = (id, name, arohana, metadata, avarohana = [...arohana].reverse()) => ({
     id,
     name,
     arohana: notes(arohana),
-    avarohana: notes(avarohana)
+    avarohana: notes(avarohana),
+    ...metadata
 });
 
 export const CARNATIC_RAGAS = Object.freeze([
-    raga("bilawal", "Bilawal", ["S", "R2", "G3", "M1", "P", "D2", "N3", "S"]),
-    raga("kalyan", "Kalyani", ["S", "R2", "G3", "M2", "P", "D2", "N3", "S"]),
-    raga("khamaj", "Khamaj", ["S", "R2", "G3", "M1", "P", "D2", "N2", "S"]),
-    raga("bhairav", "Bhairav", ["S", "R1", "G3", "M1", "P", "D1", "N3", "S"]),
-    raga("bhairavi", "Bhairavi", ["S", "R1", "G2", "M1", "P", "D1", "N2", "S"]),
-    raga("kafi", "Kafi", ["S", "R2", "G2", "M1", "P", "D2", "N2", "S"]),
-    raga("asavari", "Asavari", ["S", "R2", "G2", "M1", "P", "D1", "N2", "S"]),
-    raga("purvi", "Purvi", ["S", "R1", "G3", "M2", "P", "D1", "N3", "S"]),
-    raga("marwa", "Marwa", ["S", "R1", "G3", "M2", "P", "D2", "N3", "S"]),
-    raga("todi", "Todi", ["S", "R1", "G2", "M2", "P", "D1", "N3", "S"]),
-    raga("desh", "Desh", ["S", "R2", "M1", "P", "N2", "S"], ["S", "N3", "D2", "P", "M1", "G3", "R2", "S"]),
-    raga("shree", "Shree", ["S", "R1", "G3", "M2", "P", "D1", "N3", "S"]),
-    raga("bhopali", "Bhopali", ["S", "R2", "G3", "P", "D2", "S"]),
-    raga("malkauns", "Malkauns", ["S", "G2", "M1", "D1", "N2", "S"]),
-    raga("mayamalavagowla", "Mayamalavagowla", ["S", "R1", "G3", "M1", "P", "D1", "N3", "S"]),
-    raga("hamsadhvani", "Hamsadhvani", ["S", "R2", "G3", "P", "N3", "S"]),
-    raga("mohanam", "Mohanam", ["S", "R2", "G3", "P", "D2", "S"]),
-    raga("sankarabharanam", "Sankarabharanam", ["S", "R2", "G3", "M1", "P", "D2", "N3", "S"]),
-    raga("kharaharapriya", "Kharaharapriya", ["S", "R2", "G2", "M1", "P", "D2", "N2", "S"]),
-    raga("abhogi", "Abhogi", ["S", "R2", "G2", "M1", "D2", "S"]),
-    raga("kamboji", "Kamboji", ["S", "R2", "G3", "M1", "P", "D2", "S"], ["S", "N2", "D2", "P", "M1", "G3", "R2", "S"])
+    raga("bilawal", "Bilawal", ["S", "R2", "G3", "M1", "P", "D2", "N3", "S"], { tradition: "Hindustani", category: "Bilawal thaat" }),
+    raga("kalyan", "Kalyani", ["S", "R2", "G3", "M2", "P", "D2", "N3", "S"], { tradition: "Carnatic", category: "Melakarta" }),
+    raga("khamaj", "Khamaj", ["S", "R2", "G3", "M1", "P", "D2", "N2", "S"], { tradition: "Hindustani", category: "Khamaj thaat" }),
+    raga("bhairav", "Bhairav", ["S", "R1", "G3", "M1", "P", "D1", "N3", "S"], { tradition: "Hindustani", category: "Bhairav thaat" }),
+    raga("bhairavi", "Bhairavi", ["S", "R1", "G2", "M1", "P", "D1", "N2", "S"], { tradition: "Hindustani", category: "Bhairavi thaat" }),
+    raga("kafi", "Kafi", ["S", "R2", "G2", "M1", "P", "D2", "N2", "S"], { tradition: "Hindustani", category: "Kafi thaat" }),
+    raga("asavari", "Asavari", ["S", "R2", "G2", "M1", "P", "D1", "N2", "S"], { tradition: "Hindustani", category: "Asavari thaat" }),
+    raga("purvi", "Purvi", ["S", "R1", "G3", "M2", "P", "D1", "N3", "S"], { tradition: "Hindustani", category: "Purvi thaat" }),
+    raga("marwa", "Marwa", ["S", "R1", "G3", "M2", "P", "D2", "N3", "S"], { tradition: "Hindustani", category: "Marwa thaat" }),
+    raga("todi", "Todi", ["S", "R1", "G2", "M2", "P", "D1", "N3", "S"], { tradition: "Hindustani", category: "Todi thaat" }),
+    raga("desh", "Desh", ["S", "R2", "M1", "P", "N2", "S"], { tradition: "Hindustani", category: "Khamaj thaat" }, ["S", "N3", "D2", "P", "M1", "G3", "R2", "S"]),
+    raga("shree", "Shree", ["S", "R1", "G3", "M2", "P", "D1", "N3", "S"], { tradition: "Hindustani", category: "Purvi thaat" }),
+    raga("bhopali", "Bhopali", ["S", "R2", "G3", "P", "D2", "S"], { tradition: "Hindustani", category: "Kalyan thaat" }),
+    raga("malkauns", "Malkauns", ["S", "G2", "M1", "D1", "N2", "S"], { tradition: "Hindustani", category: "Bhairavi thaat" }),
+    raga("mayamalavagowla", "Mayamalavagowla", ["S", "R1", "G3", "M1", "P", "D1", "N3", "S"], { tradition: "Carnatic", category: "Melakarta" }),
+    raga("hamsadhvani", "Hamsadhvani", ["S", "R2", "G3", "P", "N3", "S"], { tradition: "Carnatic", category: "Janya" }),
+    raga("mohanam", "Mohanam", ["S", "R2", "G3", "P", "D2", "S"], { tradition: "Carnatic", category: "Janya" }),
+    raga("sankarabharanam", "Sankarabharanam", ["S", "R2", "G3", "M1", "P", "D2", "N3", "S"], { tradition: "Carnatic", category: "Melakarta" }),
+    raga("kharaharapriya", "Kharaharapriya", ["S", "R2", "G2", "M1", "P", "D2", "N2", "S"], { tradition: "Carnatic", category: "Melakarta" }),
+    raga("abhogi", "Abhogi", ["S", "R2", "G2", "M1", "D2", "S"], { tradition: "Carnatic", category: "Janya" }),
+    raga("kamboji", "Kamboji", ["S", "R2", "G3", "M1", "P", "D2", "S"], { tradition: "Carnatic", category: "Janya" }, ["S", "N2", "D2", "P", "M1", "G3", "R2", "S"])
 ]);
 
 export const CARNATIC_TALAS = Object.freeze([

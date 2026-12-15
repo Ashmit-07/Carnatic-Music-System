@@ -33,7 +33,8 @@ const activeNotes = new Map();
 const heldKeys = new Set();
 const sustainQueue = new Set();
 const scale = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-const indianScale = ["Sa", "re", "Re", "ga", "Ga", "Ma", "ma", "Pa", "dha", "Dha", "ni", "Ni"];
+const carnaticScale = ["S", "R1", "R2", "G2", "G3", "M1", "M2", "P", "D1", "D2", "N2", "N3"];
+const hindustaniScale = ["Sa", "re", "Re", "ga", "Ga", "Ma", "ma", "Pa", "dha", "Dha", "ni", "Ni"];
 const keyMap = {
     a: 12, w: 13, s: 14, e: 15, d: 16, f: 17, t: 18,
     g: 19, y: 20, h: 21, u: 22, j: 23, k: 24, o: 25,
@@ -54,11 +55,13 @@ const requestedRaga = CARNATIC_RAGAS.find(entry =>
 );
 if (requestedRaga) {
     currentRagaIdx = ragaKeys.indexOf(requestedRaga.id);
-    document.getElementById("current-raga-name").textContent = requestedRaga.name;
+    setRagaDisplay(requestedRaga);
 }
 const canvas = document.getElementById("visualizer-canvas");
 const ctx = canvas.getContext("2d");
 const rootPitchSelect = document.getElementById("root-pitch");
+const swaraModeControl = document.getElementById("swara-mode-control");
+const swaraModeSelect = document.getElementById("swara-mode");
 if (rootPitchSelect) rootPitchSelect.value = String(transposeShift % 12);
 document.getElementById("trans-display").textContent = transposeShift
     ? `+${transposeShift}`
@@ -258,6 +261,7 @@ function setupUIButtons() {
         toggleNotation();
     });
     notationCheckbox?.addEventListener("change", toggleNotation);
+    swaraModeSelect?.addEventListener("change", toggleNotation);
 
     document.getElementById("sub-oct-toggle")?.addEventListener("change", event => {
         isSubOct = event.target.checked;
@@ -478,6 +482,9 @@ function setOctave(value) {
 
 function toggleNotation() {
     const isIndian = document.getElementById("notation-checkbox")?.checked || false;
+    const isHindustani = isIndian && swaraModeSelect?.value === "hindustani";
+    document.getElementById("keyboard")?.classList.toggle("hindustani-notation", isHindustani);
+    if (swaraModeControl) swaraModeControl.hidden = !isIndian;
     document.querySelectorAll(".key").forEach(key => {
         const noteText = key.querySelector(".note-txt");
         if (!noteText) return;
@@ -495,12 +502,12 @@ function toggleNotation() {
             return;
         }
 
-        const swara = indianScale[labelIndex];
+        const swara = (isHindustani ? hindustaniScale : carnaticScale)[labelIndex];
         const keyOctave = Math.floor((index + transposeShift) / 12) + 2;
         const octaveOffset = keyOctave - 3;
         let label = swara;
-        if (swara === swara.toLowerCase() && !["Sa", "Pa", "ma"].includes(swara)) label = `<u>${swara}</u>`;
-        else if (swara === "ma") label = `<span class="teevra">${swara}</span>`;
+        if (isHindustani && swara === swara.toLowerCase() && !["Sa", "Pa", "ma"].includes(swara)) label = `<u>${swara}</u>`;
+        else if (isHindustani && swara === "ma") label = `<span class="teevra">${swara}</span>`;
         if (octaveOffset <= -2) label = `<span class="double-dot-below">${label}</span>`;
         else if (octaveOffset === -1) label = `<span class="dot-below">${label}</span>`;
         else if (octaveOffset === 1) label = `<span class="dot-above">${label}</span>`;
@@ -513,9 +520,19 @@ function cycleRaga(direction) {
     currentRagaIdx = (currentRagaIdx + direction + ragaKeys.length) % ragaKeys.length;
     const selected = ragaById.get(ragaKeys[currentRagaIdx]);
     const label = document.getElementById("current-raga-name");
-    label.innerText = selected ? selected.name : "Chromatic";
+    setRagaDisplay(selected);
     label.classList.toggle("is-locked", isStrictRaga);
     applyRagaFilter();
+}
+
+function setRagaDisplay(raga) {
+    const label = document.getElementById("current-raga-name");
+    const tag = document.getElementById("current-raga-tag");
+    label.textContent = raga?.name || "Chromatic";
+    if (tag) {
+        tag.textContent = raga ? `${raga.tradition} · ${raga.category}` : "";
+        tag.hidden = !raga;
+    }
 }
 
 function applyRagaFilter(ragaId) {

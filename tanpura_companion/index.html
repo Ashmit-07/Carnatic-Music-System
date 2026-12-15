@@ -9,7 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="../shared/brand.css"></head>
+<link rel="stylesheet" href="../shared/brand.css">
+<link rel="stylesheet" href="../shared/site-shell.css"></head>
 <body>
   <div class="app-root">
     <header class="site-header">
@@ -18,7 +19,10 @@
           <span class="brand-mark" aria-hidden="true"></span>
           <span class="brand-name">Sruthi</span>
         </a>
-        <nav class="site-nav" aria-label="Main navigation">
+        <button type="button" class="sruthi-nav-toggle" aria-expanded="false" aria-label="Open navigation" aria-controls="sruthi-site-nav-1">
+          <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+        </button>
+        <nav id="sruthi-site-nav-1" class="site-nav sruthi-responsive-nav" aria-label="Main navigation">
           <a href="../home_sruthi/code.html">Home</a>
           <a href="../learn_sruthi/code.html">Learn</a>
           <a href="../compose_sruthi/code.html">Compose</a>

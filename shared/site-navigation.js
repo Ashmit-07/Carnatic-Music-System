@@ -31,6 +31,16 @@ header .sruthi-search-input { width: 100%; padding-right: 36px; }
 .sruthi-raga-option[aria-selected="true"],
 .sruthi-raga-option:hover { background: #fcebe1; color: #775a19; }
 .sruthi-raga-name { display: block; font-weight: 600; }
+.sruthi-raga-tag {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #fcebe1;
+    color: #775a19;
+    font-size: 10px;
+    font-weight: 600;
+}
 .sruthi-raga-arohana { display: block; margin-top: 3px; font-size: 12px; }
 .sruthi-raga-empty { margin: 0; padding: 12px; color: #4e4639; font-size: 14px; }
 .sruthi-footer-action { border: 0; padding: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
@@ -172,7 +182,7 @@ function setupRagaSearch() {
             }
             matches = CARNATIC_RAGAS.filter(raga => {
                 const arohana = raga.arohana.map(note => note.swara).join(" ");
-                return `${raga.name} ${raga.id} ${arohana}`.toLocaleLowerCase().includes(query);
+                return `${raga.name} ${raga.id} ${arohana} ${raga.tradition} ${raga.category}`.toLocaleLowerCase().includes(query);
             });
             results.hidden = false;
             input.setAttribute("aria-expanded", "true");
@@ -193,10 +203,13 @@ function setupRagaSearch() {
                 const name = document.createElement("span");
                 name.className = "sruthi-raga-name";
                 name.textContent = raga.name;
+                const tag = document.createElement("span");
+                tag.className = "sruthi-raga-tag";
+                tag.textContent = `${raga.tradition} · ${raga.category}`;
                 const arohana = document.createElement("span");
                 arohana.className = "sruthi-raga-arohana";
                 arohana.textContent = `Arohana: ${raga.arohana.map(note => note.swara).join(" · ")}`;
-                option.append(name, arohana);
+                option.append(name, tag, arohana);
                 option.addEventListener("pointermove", () => setActive(matchIndex));
                 option.addEventListener("click", () => selectRaga(raga));
                 results.appendChild(option);
@@ -347,21 +360,26 @@ function setupFooter() {
 
 document.querySelectorAll("header nav").forEach((navigation, index) => {
     const headerInner = navigation.parentElement;
-    if (!headerInner || headerInner.querySelector(".sruthi-nav-toggle")) return;
+    if (!headerInner) return;
 
     headerInner.classList.add("sruthi-header-inner");
     navigation.classList.add("sruthi-responsive-nav");
     navigation.id ||= `sruthi-site-nav-${index + 1}`;
     navigation.setAttribute("aria-label", navigation.getAttribute("aria-label") || "Main navigation");
 
-    const toggle = document.createElement("button");
+    let toggle = headerInner.querySelector(".sruthi-nav-toggle");
+    if (!toggle) {
+        toggle = document.createElement("button");
+        toggle.className = "sruthi-nav-toggle";
+        toggle.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">menu</span>';
+        headerInner.insertBefore(toggle, navigation);
+    }
     toggle.type = "button";
-    toggle.className = "sruthi-nav-toggle";
     toggle.setAttribute("aria-controls", navigation.id);
-    toggle.setAttribute("aria-expanded", "false");
-    toggle.setAttribute("aria-label", "Open navigation");
-    toggle.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">menu</span>';
-    headerInner.insertBefore(toggle, navigation);
+    if (!toggle.hasAttribute("aria-expanded")) toggle.setAttribute("aria-expanded", "false");
+    if (!toggle.hasAttribute("aria-label")) toggle.setAttribute("aria-label", "Open navigation");
+    if (toggle.dataset.sruthiNavigationReady === "true") return;
+    toggle.dataset.sruthiNavigationReady = "true";
 
     const closeNavigation = () => {
         navigation.classList.remove("is-open");

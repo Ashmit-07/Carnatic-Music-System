@@ -216,7 +216,16 @@ function createDropdown(trigger, label, options, onSelect) {
         button.setAttribute("role", "option");
         button.setAttribute("aria-selected", "false");
         button.className = "dropdown-option";
-        button.textContent = option.label;
+        if (option.badge) {
+            const label = document.createElement("span");
+            label.textContent = option.label;
+            const badge = document.createElement("span");
+            badge.className = "dropdown-option-badge";
+            badge.textContent = option.badge;
+            button.append(label, badge);
+        } else {
+            button.textContent = option.label;
+        }
         button.addEventListener("click", () => {
             onSelect(option);
             closeMenu();
@@ -285,7 +294,11 @@ function createDropdown(trigger, label, options, onSelect) {
     });
 }
 
-const ragaOptions = CARNATIC_RAGAS.map(raga => ({ value: raga.name, label: raga.name }));
+const ragaOptions = CARNATIC_RAGAS.map(raga => ({
+    value: raga.name,
+    label: raga.name,
+    badge: `${raga.tradition} · ${raga.category}`
+}));
 createDropdown(document.getElementById("raga-trigger"), "Raga", ragaOptions, option => {
     editComposition(() => { state.raga = option.value; });
 });
