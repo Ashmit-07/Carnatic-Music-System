@@ -27,8 +27,11 @@ let masterGain;
 let convolver;
 let dryGain;
 let wetGain;
+let outputGain;
+let limiter;
 let initialization;
 const masterLevel = 0.8;
+const OUTPUT_GAIN = 2.8;
 let masterStopped = false;
 
 async function resumeTanpuraContext() {
@@ -73,16 +76,26 @@ export function initTanpuraAudio() {
         dryGain = audioContext.createGain();
         wetGain = audioContext.createGain();
         masterGain = audioContext.createGain();
+        outputGain = audioContext.createGain();
+        limiter = audioContext.createDynamicsCompressor();
         dryGain.gain.value = 0.82;
         wetGain.gain.value = 0.22;
         masterGain.gain.value = masterLevel;
+        outputGain.gain.value = OUTPUT_GAIN;
+        limiter.threshold.value = -1;
+        limiter.knee.value = 0;
+        limiter.ratio.value = 20;
+        limiter.attack.value = 0.01;
+        limiter.release.value = 0.3;
 
         dspNode.connect(dryGain);
         dspNode.connect(convolver);
         convolver.connect(wetGain);
         dryGain.connect(masterGain);
         wetGain.connect(masterGain);
-        masterGain.connect(audioContext.destination);
+        masterGain.connect(outputGain);
+        outputGain.connect(limiter);
+        limiter.connect(audioContext.destination);
 
         Object.entries(INITIAL_VALUES).forEach(([path, value]) => {
             dspNode.setParamValue(path, value);
@@ -101,6 +114,10 @@ export function initTanpuraAudio() {
         wetGain = undefined;
         masterGain?.disconnect();
         masterGain = undefined;
+        outputGain?.disconnect();
+        outputGain = undefined;
+        limiter?.disconnect();
+        limiter = undefined;
         if (audioContext && audioContext.state !== "closed") audioContext.close();
         audioContext = undefined;
         throw error;
