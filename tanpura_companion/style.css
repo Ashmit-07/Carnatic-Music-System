@@ -84,19 +84,43 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   border-radius: 20px; background: linear-gradient(135deg, var(--surface-low), var(--surface) 65%, var(--primary-light));
   box-shadow: inset 8px 8px 16px #d1c5b4, inset -8px -8px 16px #fff;
 }
-.tanpura-svg { width: min(100%, 620px); height: min(560px, 68vh); }
+.tanpura-svg { height: min(560px, 68vh); width: auto; max-width: 100%; }
 .tanpura-string { cursor: pointer; outline: none; }
 .tanpura-string:focus .string-line, .tanpura-string:hover .string-line { filter: drop-shadow(0 0 3px #c5a059); }
 @keyframes tanpura-vibrate {
-  0%, 100% { transform: translateY(0); }
-  12% { transform: translateY(-3px); }
-  24% { transform: translateY(3px); }
-  36% { transform: translateY(-2px); }
-  48% { transform: translateY(2px); }
-  60% { transform: translateY(-1px); }
-  72% { transform: translateY(1px); }
+  0%, 100% { transform: translateX(0); }
+  12% { transform: translateX(-3px); }
+  24% { transform: translateX(3px); }
+  36% { transform: translateX(2px); }
+  48% { transform: translateX(-1px); }
+  60% { transform: translateX(2px); }
+  72% { transform: translateX(-1px); }
 }
-.string-plucked .string-line { transform-origin: center; animation: tanpura-vibrate 420ms ease-out; }
+.string-plucked .string-line { transform-box: fill-box; transform-origin: center; animation: tanpura-vibrate 420ms ease-out; }
+.string-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 18px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.string-legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: -5px -5px 12px #fff, 5px 5px 12px #d1c5b4;
+}
+.string-legend-chip > span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: 0 0 8px;
+}
 
 .transport { display: flex; gap: 12px; }
 .transport-button {
@@ -160,7 +184,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .page-heading h1 { font-size: 38px; }
   .performance-card { padding: 16px; }
   .tanpura-stage { min-height: 420px; }
-  .tanpura-svg { height: 420px; }
+  .tanpura-svg { height: 420px; width: auto; }
   .card-heading h2 { font-size: 20px; }
   .site-footer { width: calc(100% - 32px); flex-direction: column; align-items: flex-start; }
 }
