@@ -2,7 +2,7 @@
 
 [![Visit Website](https://img.shields.io/badge/Visit%20Website-Sruthi-775a19?style=for-the-badge)](https://ashmit-07.github.io/Carnatic-Music-System/)
 
-Sruthi is a browser-based Carnatic music project. It includes a set of front-end page prototypes and a playable Harmonium Companion.
+Sruthi is a browser-based Carnatic music project with learning and composition pages, playable Harmonium and Tanpura companions, and a preview for the planned Mridangam companion.
 
 ## What is included
 
@@ -12,17 +12,18 @@ Sruthi is a browser-based Carnatic music project. It includes a set of front-end
 - **Instruments** (`instruments_sruthi/code.html`) - instrument selection page.
 - **Harmonium Companion** (`harmonium_companion/index.html`) - playable browser-based harmonium.
 - **Tanpura Companion** (`tanpura_companion/index.html`) - playable browser-based Tanpura drone.
+- **Mridangam** (`mridangam_companion/index.html`) - preview placeholder; a playable companion is future work.
 
 ### Current feature status
 
 | Area | Status |
 | --- | --- |
-| Learn lesson PDFs | Available for Beginner, Medium, and Advanced levels |
-| Composition editor | Implemented with playback and file/audio export |
-| Tanpura companion | Implemented with interactive strings and controllable drone synthesis |
-| Harmonium companion | Implemented with keyboard, MIDI, raga, drone, and effect controls |
-| Mridangam companion | Placeholder page; not yet playable |
-| Learning progress | Not implemented; the displayed progress UI is decorative |
+| Learn lesson PDFs | Beginner, Medium, and Advanced PDF viewers with open/download actions and mobile fallback guidance |
+| Composition editor | Swara composition, playback, export, raga selection, and shared Sruthi root-pitch persistence |
+| Tanpura companion | Interactive drone controls, loading/error feedback, and shared Sruthi root-pitch persistence |
+| Harmonium companion | Touch and computer keyboard, optional WebMIDI, raga filtering, Carnatic/Hindustani/Western notation, lazy audio initialization, and shared Sruthi root-pitch persistence |
+| Header raga search | Keyboard-accessible search on Home, Learn, and Instruments; results can initialize a selected raga in Compose or Harmonium |
+| Mridangam | Preview placeholder / Future work |
 
 ### Composition workspace
 
@@ -38,7 +39,7 @@ The Compose page supports:
 
 ### Harmonium Companion
 
-The companion supports on-screen and computer-keyboard playing, compatible MIDI devices, selectable ragas with note highlighting, automatic or manual bellows, sustain, drone, octave coupler and sub-octave modes, and an adjustable chorus effect. MIDI availability depends on the browser and device.
+The companion supports on-screen, touch, and computer-keyboard playing; Carnatic, Hindustani, and Western note labels; selectable ragas with note highlighting; automatic or manual bellows; sustain, drone, octave coupler and sub-octave modes; and adjustable effects. Sound initialization is deferred until the first user interaction and reports loading or failure states. The selected Sruthi root pitch is shared with Compose and Tanpura.
 
 Controls:
 
@@ -47,8 +48,15 @@ Controls:
 | Play notes | On-screen keyboard, computer keyboard, or MIDI |
 | Pump bellows in manual mode | Spacebar |
 | Sustain notes | Hold Shift |
-| Scroll the on-screen keyboard | Right-click and drag |
+| Scroll the on-screen keyboard | Swipe/touch horizontal scrolling or previous/next octave buttons |
+| Show or hide key labels | Accessible label toggle |
 | Highlight/filter notes in the selected raga | Click the raga name |
+
+## Verification & Browser Requirements
+
+- Serve the repository over HTTP and open `shared/carnatic-data-check.html`; the page should report `PASS` for the shared raga and tala data.
+- The audio companions require a modern browser with Web Audio, AudioWorklet, WebAssembly, and ES module support. Use `localhost` or HTTPS for the secure browser features.
+- WebMIDI is optional and browser/device-dependent. It generally requires a supported browser, a secure context, a connected MIDI device, and user permission. The on-screen and computer keyboards remain available when WebMIDI is unsupported.
 
 ## Run locally
 
@@ -78,12 +86,34 @@ Use a local server for the Harmonium Companion rather than opening its HTML file
 ├── home_sruthi/             # Home page
 ├── instruments_sruthi/      # Instrument selection cards
 ├── learn_sruthi/            # Learning page prototype
+├── mridangam_companion/     # Coming-soon preview page
 ├── sruthi_shadow/           # Visual design reference
-├── tanpura_companion/       # Playable Tanpura companion
+├── shared/                  # Shared data, navigation, audio helpers, and shell
+│   ├── Tambura.wasm
+│   ├── brand.css
+│   ├── carnatic-data.js
+│   ├── carnatic-data-check.html
+│   ├── faust-tambura.js
+│   ├── harmonium-audio.js
+│   ├── site-navigation.js
+│   ├── site-shell.css
+│   ├── sruthi-pitch.js
+│   ├── tailwind-config.js
+│   ├── tanpura-audio.js
+│   └── tanpura-bridge-ir.js
+├── tanpura_companion/        # Playable Tanpura companion
 ├── index.html               # Redirects to the Home page
+├── TASKS_LEFT.txt           # Remaining future work
 └── README.md
 ```
 
 `sruthi_shadow/DESIGN.md` documents the visual direction. The Harmonium Companion is distributed under the MIT License; see `harmonium_companion/LICENSE` and `harmonium_companion/README.md`. That license applies to the companion and does not by itself define the license for the entire repository.
 
 The bundled `shared/Tambura.wasm` and the Tambura DSP integration originate from [olilarkin/Tambura](https://github.com/olilarkin/Tambura), distributed under GPL. They are separate from the MIT-licensed Harmonium Companion. The compiled WASM is a GPL derivative, so this repository should not be described as MIT-only while it ships this Tambura artifact.
+
+## Future work
+
+- Build a playable Mridangam companion with strokes, practice patterns, and tempo controls.
+- Add interactive practice activities and optional persisted lesson progress.
+- Continue cross-browser testing of audio initialization, MIDI behavior, and composition exports.
+- Consider replacing the external Tailwind CDN with a local build for production deployments.
