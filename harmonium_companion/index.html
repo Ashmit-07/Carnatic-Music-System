@@ -9,55 +9,14 @@
       <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
       <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
       <link rel="stylesheet" href="style.css">
+      <link rel="stylesheet" href="../shared/brand.css">
    </head>
    <body>
-      <div id="overlay">
-         <div id="overlay-content">
-            <div id="overlay-title">
-               <span class="title-small">Sruthi · Carnatic Music System</span>
-               <span class="title-large">Harmonium Companion</span>
-            </div>
-            <p class="welcome-copy">Explore ragas and play Carnatic swaras with the harmonium. Use your computer keyboard, the on-screen keys, or a MIDI instrument.</p>
-            <table id="controls-table">
-               <thead>
-                  <tr>
-                     <th>Action</th>
-                     <th>Input</th>
-                  </tr>
-               </thead>
-               <tbody>
-                  <tr>
-                     <td>Play notes</td>
-                     <td>Computer keyboard or MIDI</td>
-                  </tr>
-                  <tr>
-                     <td>Pump bellows</td>
-                     <td>Spacebar in manual mode</td>
-                  </tr>
-                  <tr>
-                     <td>Hold notes</td>
-                     <td>Hold Shift</td>
-                  </tr>
-                  <tr>
-                     <td>Scroll keyboard</td>
-                     <td>Swipe or use the octave controls</td>
-                  </tr>
-                  <tr>
-                     <td>Filter raga notes</td>
-                     <td>Select a raga, then click its name</td>
-                  </tr>
-               </tbody>
-            </table>
-            <button id="start-btn" type="button">Start playing</button>
-            <div id="overlay-copyright">Harmonium Companion · Part of Sruthi</div>
-         </div>
-      </div>
-
       <div class="app-root">
          <header class="site-header">
             <div class="sruthi-header-inner">
                <a class="site-brand" href="../home_sruthi/code.html" aria-label="Sruthi home">
-                  <span class="brand-mark material-symbols-outlined" aria-hidden="true">graphic_eq</span>
+                  <span class="brand-mark" aria-hidden="true"></span>
                   <span class="brand-name">Sruthi</span>
                </a>
                <nav class="site-nav" aria-label="Main navigation">
@@ -94,8 +53,12 @@
                            <p class="eyebrow">YOUR INSTRUMENT</p>
                            <h2>Set your sound</h2>
                         </div>
-                        <span class="status-pill"><span></span>Ready to play</span>
+                        <span class="status-pill" id="audio-status" role="status" aria-live="polite">
+                           <span aria-hidden="true"></span>
+                           <span id="audio-status-text">Click any key to start</span>
+                        </span>
                      </div>
+                     <p id="audio-error" class="audio-error" role="alert" aria-live="assertive" hidden></p>
 
                      <div class="sound-stage">
                         <div class="sound-stage-top">
@@ -137,6 +100,23 @@
                                  <button class="trans-btn trans-right" type="button" aria-label="Transpose up">+</button>
                               </div>
                            </div>
+                           <label class="sruthi-control sruthi-root-control" for="root-pitch">
+                              <span class="toggle-label">Sruthi · Sa</span>
+                              <select id="root-pitch" aria-label="Sruthi root pitch class">
+                                 <option value="0">C</option>
+                                 <option value="1">C♯</option>
+                                 <option value="2">D</option>
+                                 <option value="3">D♯</option>
+                                 <option value="4">E</option>
+                                 <option value="5">F</option>
+                                 <option value="6">F♯</option>
+                                 <option value="7">G</option>
+                                 <option value="8">G♯</option>
+                                 <option value="9">A</option>
+                                 <option value="10">A♯</option>
+                                 <option value="11">B</option>
+                              </select>
+                           </label>
                         </div>
                      </div>
 

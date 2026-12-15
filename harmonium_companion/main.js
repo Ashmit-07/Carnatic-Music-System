@@ -8,11 +8,14 @@ import {
     setVolume
 } from "../shared/harmonium-audio.js";
 import { CARNATIC_RAGAS } from "../shared/carnatic-data.js";
+import { getStoredSruthiPitchClass, storeSruthiPitchClass } from "../shared/sruthi-pitch.js";
 
 let octaveShift = 0;
-let transposeShift = 0;
+let transposeShift = getStoredSruthiPitchClass() ?? 0;
 let reservoir = 100;
-let isStarted = false;
+let audioInitialization;
+let audioLoopStarted = false;
+let midiSetupPromise;
 let isManual = false;
 let isDroneMode = false;
 let isCoupler = false;
@@ -55,6 +58,79 @@ if (requestedRaga) {
 }
 const canvas = document.getElementById("visualizer-canvas");
 const ctx = canvas.getContext("2d");
+const rootPitchSelect = document.getElementById("root-pitch");
+if (rootPitchSelect) rootPitchSelect.value = String(transposeShift % 12);
+document.getElementById("trans-display").textContent = transposeShift
+    ? `+${transposeShift}`
+    : "T";
+
+function setAudioStatus(message, state = "idle") {
+    const status = document.getElementById("audio-status");
+    const text = document.getElementById("audio-status-text");
+    if (!status || !text) return;
+    text.textContent = message;
+    status.classList.toggle("is-loading", state === "loading");
+    status.classList.toggle("is-ready", state === "ready");
+    status.classList.toggle("is-error", state === "error");
+}
+
+function showAudioError(error) {
+    const message = error instanceof Error ? error.message : "The harmonium audio engine could not start.";
+    const errorBanner = document.getElementById("audio-error");
+    errorBanner.textContent = `${message} Check your connection and allow audio for this site, then try a key again.`;
+    errorBanner.hidden = false;
+    setAudioStatus("Audio unavailable · try again", "error");
+    console.error("Harmonium audio initialization failed:", error);
+}
+
+async function ensureAudio() {
+    if (isReady()) return true;
+    if (!audioInitialization) {
+        document.getElementById("audio-error").hidden = true;
+        setAudioStatus("Loading harmonium sound...", "loading");
+        audioInitialization = initHarmoniumAudio({
+            soundfontUrl: "./harmonium.sf2",
+            processorUrl: "https://unpkg.com/spessasynth_lib@4.3.0/dist/spessasynth_processor.min.js"
+        }).then(() => {
+            analyser = getAnalyser();
+            setVolume(baseVol);
+            setController(11, isManual ? 0 : 127);
+            const sustain = document.getElementById("sus");
+            if (sustain) {
+                const min = parseFloat(sustain.min) || 0.05;
+                const max = parseFloat(sustain.max) || 2;
+                setController(72, ((parseFloat(sustain.value) - min) / (max - min)) * 127);
+            }
+            setController(91, parseFloat(document.getElementById("rev")?.value) * 127 || 0);
+            setController(93, (parseFloat(document.getElementById("chorus-slider")?.value) / 0.2) * 127 || 0);
+            setAudioStatus("Ready to play", "ready");
+            if (!audioLoopStarted) {
+                audioLoopStarted = true;
+                loop();
+                drawVisualizer();
+            }
+            applyRagaFilter();
+            heldKeys.forEach(index => startAudio(index));
+            return true;
+        }).catch(error => {
+            audioInitialization = undefined;
+            showAudioError(error);
+            return false;
+        });
+    }
+    return audioInitialization;
+}
+
+function setRootPitchClass(pitchClass) {
+    const selected = Math.max(0, Math.min(11, Number(pitchClass) || 0));
+    transposeShift = selected;
+    if (rootPitchSelect) rootPitchSelect.value = String(selected);
+    document.getElementById("trans-display").textContent = selected ? `+${selected}` : "T";
+    storeSruthiPitchClass(selected);
+    toggleNotation();
+    applyRagaFilter();
+    refreshAudio(true);
+}
 
 function initKeyboard() {
     const keyboard = document.getElementById("keyboard");
@@ -149,6 +225,22 @@ function initKeyboard() {
 }
 
 function setupUIButtons() {
+    const audioControls = document.querySelectorAll(
+        "#manual-toggle, #vol, #sus, #rev, #chorus-slider, #trans-display, .trans-btn, #root-pitch, #sub-oct-toggle, #coupler-toggle, #hold-btn"
+    );
+    audioControls.forEach(control => {
+        control.addEventListener("pointerdown", () => { void ensureAudio(); });
+        control.addEventListener("focus", () => { void ensureAudio(); });
+    });
+
+    rootPitchSelect?.addEventListener("change", event => {
+        setRootPitchClass(parseInt(event.target.value, 10));
+    });
+
+    const midiSelect = document.getElementById("midi-select");
+    midiSelect?.addEventListener("pointerdown", () => { void setupMIDI(); });
+    midiSelect?.addEventListener("focus", () => { void setupMIDI(); });
+
     document.getElementById("manual-toggle")?.addEventListener("change", event => {
         isManual = event.target.checked;
         reservoir = isManual ? 0 : 100;
@@ -220,12 +312,15 @@ function setupUIButtons() {
 }
 
 async function setupMIDI() {
+    if (midiSetupPromise) return midiSetupPromise;
     if (!navigator.requestMIDIAccess) {
-        console.warn("WebMIDI not supported");
+        const select = document.getElementById("midi-select");
+        if (select) select.innerHTML = '<option value="">MIDI not supported in this browser</option>';
         return;
     }
 
-    try {
+    midiSetupPromise = (async () => {
+      try {
         const midiAccess = await navigator.requestMIDIAccess();
         midiAccess.onstatechange = event => console.log(event.port.name, event.port.state);
         const select = document.getElementById("midi-select");
@@ -249,13 +344,17 @@ async function setupMIDI() {
             const input = inputs.find(candidate => candidate.id === portId);
             if (input) input.onmidimessage = handleMidiMessage;
         };
-    } catch (error) {
+      } catch (error) {
+        midiSetupPromise = undefined;
         if (error.name === "NotAllowedError") {
-            console.warn("MIDI access was not granted.");
+            const select = document.getElementById("midi-select");
+            if (select) select.innerHTML = '<option value="">MIDI permission denied</option>';
         } else {
             console.error("MIDI failed:", error);
         }
-    }
+      }
+    })();
+    return midiSetupPromise;
 }
 
 function handleMidiMessage(event) {
@@ -268,7 +367,7 @@ function handleMidiMessage(event) {
 }
 
 function handleKeyPress(index, velocity = 0.8) {
-    if (!isStarted) return;
+    if (!Number.isInteger(index) || index < 0 || index >= 48) return;
     if (isStrictRaga) {
         const selected = ragaKeys[currentRagaIdx];
         const allowed = ragas[selected];
@@ -285,8 +384,9 @@ function handleKeyPress(index, velocity = 0.8) {
         return;
     }
     heldKeys.add(index);
-    if (activeNotes.has(index)) stopAudio(index);
-    startAudio(index, velocity);
+    void ensureAudio().then(ready => {
+        if (ready && heldKeys.has(index)) startAudio(index, velocity);
+    });
 }
 
 function handleKeyRelease(index) {
@@ -353,6 +453,9 @@ function setTranspose(direction) {
     document.getElementById("trans-display").innerText = transposeShift === 0
         ? "T"
         : `${transposeShift > 0 ? "+" : ""}${transposeShift}`;
+    const pitchClass = ((transposeShift % 12) + 12) % 12;
+    if (rootPitchSelect) rootPitchSelect.value = String(pitchClass);
+    storeSruthiPitchClass(pitchClass);
     toggleNotation();
     applyRagaFilter();
     refreshAudio(true);
@@ -484,56 +587,43 @@ function drawVisualizer() {
     ctx.stroke();
 }
 
-document.getElementById("start-btn").onclick = async () => {
-    const startButton = document.getElementById("start-btn");
-    startButton.disabled = true;
-    try {
-        await initHarmoniumAudio({
-            soundfontUrl: "./harmonium.sf2",
-            processorUrl: "https://unpkg.com/spessasynth_lib@4.3.0/dist/spessasynth_processor.min.js"
-        });
-        analyser = getAnalyser();
-        setVolume(baseVol);
-        isStarted = true;
-        document.getElementById("overlay")?.remove();
-        initKeyboard();
-        setupUIButtons();
-        await setupMIDI();
-        toggleNotation();
-        loop();
-        drawVisualizer();
-        window.addEventListener("dragstart", event => event.preventDefault(), false);
+initKeyboard();
+setupUIButtons();
+toggleNotation();
+setAudioStatus("Click any key to start");
 
-        const ragaNameLabel = document.getElementById("current-raga-name");
-        ragaNameLabel?.addEventListener("click", () => {
-            isStrictRaga = !isStrictRaga;
-            ragaNameLabel.classList.toggle("is-locked", isStrictRaga);
-            applyRagaFilter();
-        });
-        window.onkeydown = event => {
-            if (event.repeat) return;
-            if (event.code === "Space") {
-                event.preventDefault();
-                if (isManual) pumpCharge = Math.min(pumpCharge + 70, 100);
-                return;
-            }
-            if (event.key === "Shift") {
-                toggleSustain(true);
-                return;
-            }
-            const index = keyMap[event.key.toLowerCase()];
-            if (index !== undefined) handleKeyPress(index);
-        };
-        window.onkeyup = event => {
-            if (event.key === "Shift") toggleSustain(false);
-            const index = keyMap[event.key.toLowerCase()];
-            if (index !== undefined) handleKeyRelease(index);
-        };
-    } catch (error) {
-        startButton.disabled = false;
-        console.error("Harmonium audio initialization failed:", error);
+document.getElementById("current-raga-name")?.addEventListener("click", () => {
+    isStrictRaga = !isStrictRaga;
+    document.getElementById("current-raga-name").classList.toggle("is-locked", isStrictRaga);
+    applyRagaFilter();
+});
+
+window.addEventListener("keydown", event => {
+    if (event.repeat) return;
+    const target = event.target;
+    if (target instanceof HTMLElement && (target.isContentEditable || target.matches("input, textarea, select, button"))) return;
+    if (event.code === "Space") {
+        if (isManual) {
+            event.preventDefault();
+            pumpCharge = Math.min(pumpCharge + 70, 100);
+            void ensureAudio();
+        }
+        return;
     }
-};
+    if (event.key === "Shift") {
+        toggleSustain(true);
+        void ensureAudio();
+        return;
+    }
+    const index = keyMap[event.key.toLowerCase()];
+    if (index !== undefined) handleKeyPress(index);
+});
+window.addEventListener("keyup", event => {
+    if (event.key === "Shift") toggleSustain(false);
+    const index = keyMap[event.key.toLowerCase()];
+    if (index !== undefined) handleKeyRelease(index);
+});
+window.addEventListener("dragstart", event => event.preventDefault(), false);
 
 if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js");

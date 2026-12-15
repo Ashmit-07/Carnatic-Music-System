@@ -1,5 +1,3 @@
-import { WorkletSynthesizer } from "https://unpkg.com/spessasynth_lib@4.3.0/dist/index.js";
-
 let audioContext;
 let synth;
 let analyser;
@@ -11,8 +9,19 @@ export function initHarmoniumAudio({ soundfontUrl, processorUrl }) {
     if (initialization) return initialization;
 
     initialization = (async () => {
-        audioContext = new AudioContext();
-        await audioContext.resume();
+        const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextConstructor) {
+            throw new Error("This browser does not support Web Audio.");
+        }
+
+        audioContext = new AudioContextConstructor();
+        const resumePromise = audioContext.resume();
+        const libraryPromise = import("https://unpkg.com/spessasynth_lib@4.3.0/dist/index.js");
+        const [library] = await Promise.all([libraryPromise, resumePromise]);
+        if (audioContext.state !== "running") {
+            throw new Error("Audio is blocked. Tap the page and allow sound, then try again.");
+        }
+        const { WorkletSynthesizer } = library;
 
         const processorResponse = await fetch(processorUrl);
         if (!processorResponse.ok) {

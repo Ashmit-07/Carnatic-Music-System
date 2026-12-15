@@ -382,7 +382,7 @@ document.querySelectorAll("header nav").forEach((navigation, index) => {
         if (!headerInner.contains(event.target)) closeNavigation();
     });
     document.addEventListener("keydown", event => {
-        if (event.key === "Escape") {
+        if (event.key === "Escape" && navigation.classList.contains("is-open")) {
             closeNavigation();
             toggle.focus();
         }

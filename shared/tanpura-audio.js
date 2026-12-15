@@ -38,6 +38,9 @@ async function resumeTanpuraContext() {
     if (audioContext?.state === "suspended") {
         await audioContext.resume();
     }
+    if (audioContext?.state !== "running") {
+        throw new Error("Audio is blocked. Tap the page and allow sound, then try again.");
+    }
 }
 
 function restoreMasterGain() {
@@ -61,6 +64,9 @@ export function initTanpuraAudio() {
 
         audioContext = new AudioContextConstructor();
         await audioContext.resume();
+        if (audioContext.state !== "running") {
+            throw new Error("Audio is blocked. Tap the page and allow sound, then try again.");
+        }
 
         dspNode = await tamburaFactory.createTambura(audioContext, 1024);
         if (!dspNode) {

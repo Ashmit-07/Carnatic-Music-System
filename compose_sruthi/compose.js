@@ -1,4 +1,5 @@
 import { CARNATIC_RAGAS, CARNATIC_TALAS } from "../shared/carnatic-data.js";
+import { getStoredSruthiPitchClass, storeSruthiPitchClass } from "../shared/sruthi-pitch.js";
 import {
     allNotesOff,
     getAudioContext,
@@ -387,6 +388,7 @@ function addRootPitchSelector() {
     select.value = String(state.rootMidi);
     select.addEventListener("change", () => editComposition(() => {
         state.rootMidi = parseInt(select.value, 10);
+        storeSruthiPitchClass(state.rootMidi % 12);
     }));
 }
 
@@ -1248,6 +1250,8 @@ function setupEditorControls() {
 }
 
 restoreSavedState();
+const storedSruthiPitchClass = getStoredSruthiPitchClass();
+if (storedSruthiPitchClass !== null) state.rootMidi = 60 + storedSruthiPitchClass;
 const requestedRagaId = new URLSearchParams(window.location.search).get("raga");
 const requestedRaga = CARNATIC_RAGAS.find(raga =>
     raga.id === requestedRagaId || raga.name.toLocaleLowerCase() === requestedRagaId?.toLocaleLowerCase()

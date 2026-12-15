@@ -1,0 +1,58 @@
+.site-brand,
+.brand-mark,
+.brand-name {
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.site-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: #775a19;
+    text-decoration: none;
+}
+
+.site-brand:hover {
+    color: #775a19;
+    text-decoration: none;
+}
+
+.site-brand:focus-visible {
+    border-radius: 9999px;
+    outline: 3px solid rgba(119, 90, 25, .45);
+    outline-offset: 4px;
+}
+
+.brand-mark {
+    display: grid;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    place-items: center;
+    border-radius: 50%;
+    background: #fcebe1;
+    box-shadow: inset 2px 2px 5px #d1cdc1, inset -2px -2px 5px #fff;
+    font-size: 0;
+}
+
+.brand-mark::before {
+    width: 22px;
+    height: 20px;
+    background:
+        linear-gradient(#775a19, #775a19) 0 6px / 3px 8px,
+        linear-gradient(#775a19, #775a19) 5px 3px / 3px 14px,
+        linear-gradient(#775a19, #775a19) 10px 0 / 3px 20px,
+        linear-gradient(#775a19, #775a19) 15px 4px / 3px 12px,
+        linear-gradient(#775a19, #775a19) 20px 7px / 3px 6px;
+    background-repeat: no-repeat;
+    content: "";
+}
+
+.brand-name {
+    color: inherit;
+    font-family: "Playfair Display", serif;
+    font-size: 27px;
+    font-weight: 700;
+    letter-spacing: -.04em;
+}
